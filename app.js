@@ -1,6 +1,6 @@
 /* ═══════════ STATE ═══════════ */
 /* 🏷️ رقم النسخة — يظهر في الإعدادات لمعرفة أي إصدار محمّل فعلاً */
-window.APP_VERSION='v257';
+window.APP_VERSION='v261';
 /* 👆 تفويض النقر على بطاقة ذهب البيع (يعمل مهما أُعيد تصيير محتواها) */
 if(!window._gsCardBound){
     window._gsCardBound=true;
@@ -5910,7 +5910,7 @@ function buildDollHtml(d,custView){
     /* لاكاص: المحل يأخذه عند البيع ويدفعه عند الشراء — والزبون بالعكس */
     const kassLbl=custView?(d.isBuy?'أخذ لاكاص':'دفع لاكاص'):(d.isBuy?'دفع لاكاص':'أخذ لاكاص');
     const cashLbl=custView?(d.isBuy?'أخذت دينار':'دفعت دينار'):(d.isBuy?'دفعت دينار':'أخذت دينار');
-    const cashiCashLbl=custView?(d.isBuy?'قبض كاصي بالدينار':'دفع كاصي بالدينار'):(d.isBuy?'دفع كاصي بالدينار':'قبض كاصي بالدينار');
+    const cashiCashLbl=custView?(d.isBuy?'قبض كاصي بالصوارد':'دفع كاصي بالصوارد'):(d.isBuy?'دفع كاصي بالصوارد':'قبض كاصي بالصوارد');
     const cashiFeeLbl='أجرة بالكاصي';
     /* 🛍️ السلع الفعلية فقط (وزن > 0) — مع توافق الصيغة القديمة */
     let items=Array.isArray(d.items)?d.items.filter(it=>(it.w||0)>0.001):[];
@@ -5950,11 +5950,71 @@ function buildDollHtml(d,custView){
             </tr></thead>
             <tbody>${rows}</tbody>
         </table>`:''}
-        ${d.kass&&d.kass.eq?`<div style="display:flex;justify-content:space-between;font-size:13px;padding-top:5px;color:#0d9488;font-weight:800"><span>⚱️ ${kassLbl}:</span><span>− ${d.kass.items.map(it=>fmt(it.w,2)+'غ/'+fmt(it.k,0)).join(' + ')} = ${fmt(d.kass.eq,2)} غ (705)</span></div>`:''}
+        ${d.kass&&d.kass.eq?(()=>{
+            /* ⚱️ جدول لاكاص — مثل جدول السلع: كل سبيكة بوزنها وعيارها ومكافئها */
+            const kItems=(Array.isArray(d.kass.items)?d.kass.items:[]).filter(it=>(it.w||0)>0.001);
+            const kRows=kItems.map((it,i)=>{
+                const eq=(Number(it.w)||0)*(Number(it.k)||705)/705;
+                return`<tr>
+                    <td style="padding:5px;border:1px solid #99d5cc;text-align:center;font-weight:800">${i+1}</td>
+                    <td style="padding:5px;border:1px solid #99d5cc;text-align:center">${fmt(it.w,2)} غ</td>
+                    <td style="padding:5px;border:1px solid #99d5cc;text-align:center">${fmt(it.k,0)}</td>
+                    <td style="padding:5px;border:1px solid #99d5cc;text-align:left;font-weight:800">${fmt(eq,2)} غ</td>
+                </tr>`;}).join('');
+            return`<div style="margin-top:10px;font-size:13px;font-weight:900;color:#0d9488">⚱️ ${kassLbl}</div>
+            <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:4px">
+                <thead><tr style="background:#e6f7f4;color:#0f766e">
+                    <th style="padding:5px;border:1px solid #99d5cc">#</th>
+                    <th style="padding:5px;border:1px solid #99d5cc">الوزن</th>
+                    <th style="padding:5px;border:1px solid #99d5cc">العيار</th>
+                    <th style="padding:5px;border:1px solid #99d5cc">المكافئ (705)</th>
+                </tr></thead>
+                <tbody>${kRows}</tbody>
+                <tfoot><tr style="background:#f0fdfa;font-weight:900;color:#0f766e">
+                    <td colspan="3" style="padding:5px;border:1px solid #99d5cc;text-align:center">مجموع المكافئ (705)</td>
+                    <td style="padding:5px;border:1px solid #99d5cc;text-align:left">− ${fmt(d.kass.eq,2)} غ</td>
+                </tr></tfoot>
+            </table>`;})():''}
         ${d.cash?`<div style="display:flex;justify-content:space-between;font-size:13px;padding-top:3px;color:#0369a1;font-weight:800"><span>💵 ${cashLbl}:</span><span>− ${fmt(d.cash,0)} دج</span></div>`:''}
-        ${d.cashiCash&&(d.cashiCash.amt||0)>0.001?`<div style="display:flex;justify-content:space-between;font-size:13px;padding-top:3px;color:#b45309;font-weight:800"><span>💵 ${cashiCashLbl}:</span><span>${fmt(d.cashiCash.amt,0)} دج ÷ ${fmt(d.cashiCash.rate,0)} = ${fmt(d.cashiCash.eq,2)} غ (705)</span></div>`:''}
-        ${d.cashiFee&&(d.cashiFee.din||0)>0.001?`<div style="display:flex;justify-content:space-between;font-size:13px;padding-top:3px;color:#7c3aed;font-weight:800"><span>⚱️ ${cashiFeeLbl}:</span><span>${d.cashiFee.items?d.cashiFee.items.map(it=>fmt(it.w,2)+'غ/'+fmt(it.k,0)).join(' + ')+' = ':''}− ${fmt(d.cashiFee.din,0)} دج</span></div>`:''}
-        ${d.liveKassi&&(d.liveKassi.w||0)>0.001?`<div style="display:flex;justify-content:space-between;font-size:13px;padding-top:3px;color:#ea580c;font-weight:800"><span>🔥 كاصي حي:</span><span>− ${fmt(d.liveKassi.w,2)} غ خام (مؤقت 705)</span></div>`:''}
+        ${(()=>{
+            /* 🧾 أقسام مكوّنات الفاتورة بجداول صغيرة متناسقة (كاصي بالصوارد · أجرة بالكاصي · كاصي حي) */
+            const T=(title,c,bg,brd,heads,rows,foot)=>`<div style="margin-top:10px;font-size:13px;font-weight:900;color:${c}">${title}</div>
+                <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:4px">
+                    <thead><tr style="background:${bg};color:${c}">${heads.map(h=>`<th style="padding:5px;border:1px solid ${brd}">${h}</th>`).join('')}</tr></thead>
+                    <tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td style="padding:5px;border:1px solid ${brd};text-align:${i===r.length-1?'left':'center'};${i===r.length-1?'font-weight:800':''}">${v}</td>`).join('')}</tr>`).join('')}</tbody>
+                    ${foot?`<tfoot><tr style="background:${bg};font-weight:900;color:${c}"><td colspan="${heads.length-foot.length+1}" style="padding:5px;border:1px solid ${brd};text-align:center">${foot[0]}</td>${foot.slice(1).map((v,i,a)=>`<td style="padding:5px;border:1px solid ${brd};text-align:${i===a.length-1?'left':'center'}">${v}</td>`).join('')}</tr></tfoot>`:''}
+                </table>`;
+            let out='';
+            /* 💵 كاصي بالصوارد: المبلغ ÷ السعر = المكافئ */
+            if(d.cashiCash&&(d.cashiCash.amt||0)>0.001){
+                out+=T(`💵 ${cashiCashLbl}`,'#b45309','#fef3c7','#f5d08a',
+                    ['المبلغ','السعر (دج/غ)','المكافئ (705)'],
+                    [[`${fmt(d.cashiCash.amt,0)} دج`,fmt(d.cashiCash.rate,0),`− ${fmt(d.cashiCash.eq,2)} غ`]],null);
+            }
+            /* ⚱️ أجرة بالكاصي: سبائك بوزنها وعيارها + قيمة الأجرة بالدينار */
+            if(d.cashiFee&&(d.cashiFee.din||0)>0.001){
+                const fi=(Array.isArray(d.cashiFee.items)?d.cashiFee.items:[]).filter(it=>(it.w||0)>0.001);
+                const feq=d.cashiFee.eq||fi.reduce((s,it)=>s+(Number(it.w)||0)*(Number(it.k)||705)/705,0);
+                out+=T(`⚱️ ${cashiFeeLbl}`,'#7c3aed','#f3e8ff','#d8b4fe',
+                    ['#','الوزن','العيار','المكافئ (705)','السعر (دج/غ)','القيمة'],
+                    fi.map((it,i)=>{const e=(Number(it.w)||0)*(Number(it.k)||705)/705, pr=Number(it.p)||0;
+                        return [i+1,`${fmt(it.w,2)} غ`,fmt(it.k,0),`${fmt(e,2)} غ`,pr>0?fmt(pr,0):'—',`${fmt(it.din!=null?it.din:Math.round(e*pr),0)} دج`];}),
+                    ['المجموع',`${fmt(feq,2)} غ`,'',`${fmt(d.cashiFee.din,0)} دج`]);
+            }
+            /* 🔥 كاصي حي: الوزن الخام + حالة التذويب */
+            if(d.liveKassi&&(d.liveKassi.w||0)>0.001){
+                const lk=(window._liveKassi||[]).find(x=>x.id===d.liveKassi.id)||{};
+                const st=lk.melted
+                    ?`✅ ذُوّب: ${fmt(lk.meltW,2)}غ عيار ${fmt(lk.meltK,0)} = ${fmt(lk.real705,2)}غ`
+                    :'⏳ بانتظار التذويب';
+                const eq=d.liveKassi.w;   /* ما خُصم في الفاتورة؛ فرق التذويب عملية مستقلة في السجل */
+                out+=T('🔥 كاصي حي','#ea580c','#ffedd5','#fdba74',
+                    ['الوزن الخام','الحالة','المكافئ (705)'],
+                    [[`${fmt(d.liveKassi.w,2)} غ`,st,`− ${fmt(eq,2)} غ${lk.melted?'':' <small style="font-weight:600">(مؤقت)</small>'}`]],
+                    lk.melted&&Math.abs(lk.diff||0)>0.001?[`فرق العيار بعد التذويب`,`${lk.diff>0?'+':''}${fmt(lk.diff,2)} غ`]:null);
+            }
+            return out;
+        })()}
         <div style="display:flex;justify-content:space-between;margin-top:8px;font-weight:900;font-size:16px;border-top:2px solid ${col};padding-top:6px">
             <span>صافي المكافئ (705):</span><span>${fmt((d.a||0)-(d.rot?d.rot.eq||0:0)-(d.kass?d.kass.eq||0:0)-(d.cashiCash?d.cashiCash.eq||0:0)-(d.liveKassi?d.liveKassi.w||0:0),2)} غ</span>
         </div>
