@@ -1,6 +1,6 @@
 /* ═══════════ STATE ═══════════ */
 /* 🏷️ رقم النسخة — يظهر في الإعدادات لمعرفة أي إصدار محمّل فعلاً */
-window.APP_VERSION='v261';
+window.APP_VERSION='v267';
 /* 👆 تفويض النقر على بطاقة ذهب البيع (يعمل مهما أُعيد تصيير محتواها) */
 if(!window._gsCardBound){
     window._gsCardBound=true;
@@ -4363,6 +4363,13 @@ window.printLogView=()=>{
 
 /* ═══ واتساب — PDF عبر Web Share API (جوال) أو نافذة طباعة (كمبيوتر) ═══ */
 /* ══ بناء HTML سجل الزبون — يُستخدَم مع html2pdf مثل الفاتورة تماماً ══ */
+/* 🔢 يمنع انقسام الأرقام (مع وحدتها) على سطرين في السجل — يمسّ النص فقط لا وسوم HTML */
+function _nwNums(l){
+    /* الرقم يُعزل باتجاه LTR حتى لا تنقلب مجموعات الآلاف (140 000 000 ← 000 000 140) داخل نص عربي */
+    const re=/([−+\-]?\d(?:[\d.,]|[ \u00a0\u202f](?=\d))*)(\s?(?:غ|دج|g|DZD)(?![\u0621-\u064a]))?/g;
+    return String(l).replace(/(<[^>]*>)|([^<]+)/g,(m,tag,txt)=>tag?tag:txt.replace(re,(x,num,u)=>
+        `<span style="white-space:nowrap"><bdi dir="ltr" style="unicode-bidi:isolate">${num}</bdi>${u||''}</span>`));
+}
 function buildCustomerLogHtml(c,custOps,custView){
     /* custView=true → السجل بمنظور الزبون (معكوس) · false/غياب → منظور المحل (الأدمين) */
     const f=(n,d=2)=>_locTrunc(n,d);
@@ -4425,20 +4432,22 @@ function buildCustomerLogHtml(c,custOps,custView){
         const out=custView?!outRaw:outRaw;      /* الزبون يرى الاتجاه معكوساً */
         const _da=window._opDispAmt?_opDispAmt(o):{a:o.a||0,unit:(o.m==='دينار'?'DZD':'g')};
         const unit=_da.unit;
-        const amtColor=out?'#dc2626':'#16a34a';
-        const amtSign=out?'−':'+';
+        const _neg=(Number(_da.a)||0)<0, _out2=_neg?!out:out;   /* مبلغ سالب (مثل فرق التذويب) يقلب الإشارة بدل «+-» */
+        const amtColor=_out2?'#dc2626':'#16a34a';
+        const amtSign=_out2?'−':'+';
         const tc=tColor[o.t]||'#374151';
         const bg=i%2===0?'#fff':'#fafaf7';
         const dlines=opDetailLines(o,custView);
         const detailHtml=dlines.length
-            ?`<div style="margin-top:4px;font-size:10px;color:#555;line-height:1.7;border-top:1px dashed #d1d5db;padding-top:3px">${
-                dlines.map(l=>`<span style="display:block">${l}</span>`).join('')}</div>`:'';
+            ?`<div style="font-size:12px;color:#1f2937;line-height:1.6">${
+                dlines.map(l=>`<span style="display:block;margin-bottom:2px">${_nwNums(l)}</span>`).join('')}</div>`:'';
+        const _amtS=f(Math.abs(_da.a),unit==='DZD'?0:2);
+        const _dtH=String(o.dt||'—').replace(/\s*à\s*/,'<br>');
         return`<tr style="background:${bg}">
-            <td style="padding:7px 5px;text-align:center;color:#9ca3af;font-size:12px;border-bottom:1px solid #e5e7eb">${custOps.length-i}</td>
-            <td style="padding:7px 6px;font-size:11px;color:#374151;border-bottom:1px solid #e5e7eb;white-space:nowrap">${o.dt||'—'}</td>
-            <td style="padding:7px 6px;font-size:12px;font-weight:700;color:${tc};border-bottom:1px solid #e5e7eb">${_nameOf(o)}${!custView?`<br><span style="font-size:9px;color:#9ca3af;font-weight:600;font-style:italic">✍️ ${o.by||o.empOwner||user||''}</span>`:''}</td>
-            <td style="padding:7px 6px;font-size:13px;font-weight:900;color:${amtColor};border-bottom:1px solid #e5e7eb;white-space:nowrap">${amtSign}${f(_da.a,2)} ${unit}</td>
-            <td style="padding:7px 6px;font-size:11px;border-bottom:1px solid #e5e7eb">${detailHtml}</td>
+            <td style="padding:8px 6px;font-size:10px;color:#6b7280;white-space:nowrap;border-bottom:1px solid #e5e7eb;vertical-align:top;line-height:1.4">${_dtH}</td>
+            <td style="padding:8px 6px;font-size:11px;font-weight:800;border-right:1px solid #eef0f3;color:${tc};border-bottom:1px solid #e5e7eb;vertical-align:top;line-height:1.35">${_nameOf(o)}${!custView?`<br><span style="font-size:9px;color:#9ca3af;font-weight:600;font-style:italic">✍️ ${o.by||o.empOwner||user||''}</span>`:''}</td>
+            <td style="padding:8px 6px;font-size:12px;font-weight:900;border-right:1px solid #eef0f3;color:${amtColor};border-bottom:1px solid #e5e7eb;vertical-align:top;line-height:1.3;white-space:nowrap;${_amtS.length>9?'font-size:10px;':''}" dir="ltr">${amtSign}${_amtS}<br><span style="font-size:9px;font-weight:700">${unit}</span></td>
+            <td style="padding:8px 8px;font-size:12px;border-right:1px solid #eef0f3;border-bottom:1px solid #e5e7eb;vertical-align:top">${detailHtml}</td>
         </tr>`;}).join('');
 
     const _wmRow=user?(user+' • ').repeat(5):'';
@@ -4468,14 +4477,13 @@ function buildCustomerLogHtml(c,custOps,custView){
         </div>
 
         <!-- جدول المعاملات -->
-        <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed">
             <thead>
                 <tr style="background:#374151;color:#fff">
-                    <th style="padding:8px 5px;text-align:center;width:28px">#</th>
-                    <th style="padding:8px 6px;text-align:right">التاريخ</th>
-                    <th style="padding:8px 6px;text-align:right">النوع</th>
-                    <th style="padding:8px 6px;text-align:right">المبلغ</th>
-                    <th style="padding:8px 6px;text-align:right">التفاصيل</th>
+                    <th style="padding:8px 6px;text-align:right;width:15%;font-size:11px">التاريخ</th>
+                    <th style="padding:8px 6px;text-align:right;width:18%;font-size:11px">النوع</th>
+                    <th style="padding:8px 6px;text-align:right;width:20%;font-size:11px">المبلغ</th>
+                    <th style="padding:8px 8px;text-align:right;width:47%;font-size:11px">التفاصيل</th>
                 </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -5493,32 +5501,57 @@ window._confirmReceive730=function(){
 };
 
 /* ═══════════ ARCHIVE ═══════════ */
-let _archiveFilter='all';
-window.setArchiveFilter=(f)=>{ _archiveFilter=f; renderArchive(); };
+/* 📅 تاريخ الفاتورة بصيغة YYYY-MM-DD (من _ts أو dt أو من الطابع الزمني في المعرّف) */
+function _invISO(v){
+    const p2=n=>String(n).padStart(2,'0');
+    const fromTs=t=>{const d=new Date(t);return isNaN(d)?'':d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());};
+    if(v._ts||v.ts)return fromTs(v._ts||v.ts);
+    const m=String(v.dt||v.date||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if(m)return m[3]+'-'+p2(m[2])+'-'+p2(m[1]);
+    const id=String(v.id||''), t=parseInt(id.slice(-8),36);
+    if(t>1.5e12&&t<2.5e12)return fromTs(t);
+    return '';
+}
+window._archSetDay=(iso)=>{const d=document.getElementById('archDay'),m=document.getElementById('archMonth');
+    if(d)d.value=iso||''; if(iso&&m)m.value=''; renderArchive();};
+window._archSetMonth=(ym)=>{const d=document.getElementById('archDay'),m=document.getElementById('archMonth');
+    if(m)m.value=ym||''; if(ym&&d)d.value=''; renderArchive();};
+window._archToday=()=>{const n=new Date();_archSetDay(n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'));};
+window._archClearDate=()=>{_archSetDay('');_archSetMonth('');};
+let _archiveFilter='gold', _archiveSub='all';
+window.setArchiveFilter=(f)=>{ _archiveFilter=f; _archiveSub='all'; renderArchive(); };
+window.setArchiveSub=(x)=>{ _archiveSub=x; renderArchive(); };
 function _renderArchiveChips(){
     const bar=document.getElementById('archFilterBar'); if(!bar)return;
-    /* 👤 الموظف: بيع وشراء فقط */
+    /* 👤 الموظف: لاكاص فقط */
     const _isEmp=window._userRole==='employee';
-    const chips=_isEmp
-        ? [['all','📋 الكل'],['buy','🟢 شراء'],['sell','🔴 بيع']]
-        : [['all','📋 الكل'],['doll','🛍️ سلعة'],['buy','🟢 شراء'],['sell','🔴 بيع'],['raf','🔥 رافيناج']];
-    bar.innerHTML=chips.map(([k,l])=>{
-        const on=_archiveFilter===k;
-        return `<button onclick="setArchiveFilter('${k}')" style="white-space:nowrap;padding:.35rem .75rem;border-radius:999px;border:1.5px solid var(--g600);font-size:.76rem;font-weight:800;cursor:pointer;font-family:inherit;${on?'background:var(--g600);color:#fff':'background:transparent;color:var(--g600)'}">${l}</button>`;
-    }).join('');
+    if(_isEmp)_archiveFilter='gold';
+    const chips=_isEmp?[['gold','⚱️ لاكاص']]:[['gold','⚱️ لاكاص'],['doll','🛍️ سلعة'],['raf','🔥 رافيناج']];
+    const st=(on,c)=>`white-space:nowrap;padding:.35rem .75rem;border-radius:999px;border:1.5px solid ${c};font-size:.76rem;font-weight:800;cursor:pointer;font-family:inherit;${on?`background:${c};color:#fff`:`background:transparent;color:${c}`}`;
+    let h=`<div style="display:flex;gap:.4rem;width:100%">${chips.map(([k,l])=>`<button onclick="setArchiveFilter('${k}')" style="flex:1;${st(_archiveFilter===k,'var(--g600)')}">${l}</button>`).join('')}</div>`;
+    if(_archiveFilter==='gold'||_archiveFilter==='doll'){
+        const subs=[['all','📋 الكل','var(--g600)'],['buy','🟢 شراء','var(--gr)'],['sell','🔴 بيع','var(--rd)']];
+        h+=`<div style="display:flex;gap:.4rem;width:100%;margin-top:.4rem">${subs.map(([k,l,c])=>`<button onclick="setArchiveSub('${k}')" style="flex:1;${st(_archiveSub===k,c)};padding:.25rem .5rem;font-size:.7rem">${l}</button>`).join('')}</div>`;
+    }
+    bar.style.flexDirection='column';
+    bar.innerHTML=h;
 }
 function renderArchive(){
     const empty='<div style="text-align:center;padding:1.5rem;color:var(--t3);font-size:.8rem"><i class="fas fa-folder-open"></i> لا توجد سجلات</div>';
     /* 👤 عزل: الأدمين يرى فواتيره · الموظف يرى فواتيره (فواتير الموظفين لها لاقوبال) */
     const _me=window._currentUser, _isEmp=window._userRole==='employee';
-    const _mineInv=(v)=> _isEmp ? (v&&v.empOwner===_me) : (!(v&&v.empOwner));
+    const _mine0=(v)=> _isEmp ? (v&&v.empOwner===_me) : (!(v&&v.empOwner));
+    const _aDay=(document.getElementById('archDay')||{}).value||'', _aMon=(document.getElementById('archMonth')||{}).value||'';
+    const _mineInv=(v)=>{ if(!_mine0(v))return false; if(!_aDay&&!_aMon)return true;
+        const iso=_invISO(v); if(!iso)return false;
+        return _aDay?iso===_aDay:iso.slice(0,7)===_aMon; };
     _renderArchiveChips();
-    const f=_archiveFilter;
+    const F=_archiveFilter, sub=_archiveSub;
+    const f=F==='gold'?(sub==='all'?'gold':sub):F==='doll'?(sub==='buy'?'dollBuy':sub==='sell'?'dollSell':'doll'):F;
     const _sec=(id,vis)=>{const e=document.getElementById(id);if(e)e.style.display=vis?'':'none';};
-    /* 👤 الموظف: أرشيف فواتير البيع والشراء فقط (بلا رافيناج ولا سلعة) */
-    _sec('archSec-gold', f==='all'||f==='buy'||f==='sell');
-    _sec('archSec-raf',  !_isEmp&&(f==='all'||f==='raf'));
-    _sec('archSec-doll', !_isEmp&&(f==='all'||f==='doll'));
+    _sec('archSec-gold', F==='gold');
+    _sec('archSec-raf',  !_isEmp&&F==='raf');
+    _sec('archSec-doll', !_isEmp&&F==='doll');
     /* فواتير الشراء/البيع */
     const _invMine=invoices.filter(_mineInv);
     const goldList=f==='buy'?_invMine.filter(i=>i.t==='buy'):f==='sell'?_invMine.filter(i=>i.t==='sell'):_invMine;
@@ -5558,7 +5591,7 @@ function renderArchive(){
             </div>
         </div>`).join(''):empty;
     /* أرشيف الدولار */
-    const _dollArch=dollInvoices.filter(_mineInv);
+    const _dollArch=dollInvoices.filter(_mineInv).filter(d=>f==='dollBuy'?!!d.isBuy:f==='dollSell'?!d.isBuy:true);
     document.getElementById('dollArchiveCount').textContent=_dollArch.length;
     document.getElementById('dollArchiveList').innerHTML=_dollArch.length?_dollArch.map(d=>`
         <div class="saved-card">
@@ -5975,7 +6008,11 @@ function buildDollHtml(d,custView){
                     <td style="padding:5px;border:1px solid #99d5cc;text-align:left">− ${fmt(d.kass.eq,2)} غ</td>
                 </tr></tfoot>
             </table>`;})():''}
-        ${d.cash?`<div style="display:flex;justify-content:space-between;font-size:13px;padding-top:3px;color:#0369a1;font-weight:800"><span>💵 ${cashLbl}:</span><span>− ${fmt(d.cash,0)} دج</span></div>`:''}
+        ${d.cash?`<div style="margin-top:10px;font-size:13px;font-weight:900;color:#0369a1">💵 ${cashLbl}</div>
+            <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:4px">
+                <thead><tr style="background:#e0f2fe;color:#0369a1"><th style="padding:5px;border:1px solid #7dd3fc">البيان</th><th style="padding:5px;border:1px solid #7dd3fc">المبلغ</th></tr></thead>
+                <tbody><tr><td style="padding:5px;border:1px solid #7dd3fc;text-align:center">${cashLbl}</td><td style="padding:5px;border:1px solid #7dd3fc;text-align:left;font-weight:800">− ${fmt(d.cash,0)} دج</td></tr></tbody>
+            </table>`:''}
         ${(()=>{
             /* 🧾 أقسام مكوّنات الفاتورة بجداول صغيرة متناسقة (كاصي بالصوارد · أجرة بالكاصي · كاصي حي) */
             const T=(title,c,bg,brd,heads,rows,foot)=>`<div style="margin-top:10px;font-size:13px;font-weight:900;color:${c}">${title}</div>

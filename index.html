@@ -43,7 +43,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
-    <link rel="stylesheet" href="./style.css?v=261">
+    <link rel="stylesheet" href="./style.css?v=267">
 </head>
 <body>
 <script>
@@ -485,6 +485,14 @@
             <input id="archSearch" placeholder="🔍 بحث باسم الزبون…" autocomplete="off"
                 style="width:100%;margin:0 0 .6rem;border:1px solid var(--border);border-radius:10px;padding:.6rem .8rem;font-family:inherit;font-size:.88rem;background:var(--card2);color:var(--t)"
                 oninput="window._archQ=this.value;_applyArchSearch()">
+            <div id="archDateBar" style="display:flex;gap:.35rem;align-items:center;margin:-.2rem 0 .6rem">
+                <label style="flex:1;min-width:0;font-size:.62rem;font-weight:800;color:var(--t2)">🗓️ الشهر
+                    <input type="month" id="archMonth" onchange="_archSetMonth(this.value)" style="box-sizing:border-box;min-width:0;width:100%;margin:.15rem 0 0;padding:.45rem;border-radius:8px;border:1.5px solid var(--border);background:var(--card2);color:var(--t);font-family:Tajawal,sans-serif;font-size:.78rem"></label>
+                <label style="flex:1;min-width:0;font-size:.62rem;font-weight:800;color:var(--t2)">📅 اليوم
+                    <input type="date" id="archDay" onchange="_archSetDay(this.value)" style="box-sizing:border-box;min-width:0;width:100%;margin:.15rem 0 0;padding:.45rem;border-radius:8px;border:1.5px solid var(--border);background:var(--card2);color:var(--t);font-family:Tajawal,sans-serif;font-size:.78rem"></label>
+                <button onclick="_archToday()" style="align-self:flex-end;padding:.5rem .6rem;border-radius:8px;border:1.5px solid var(--g600);background:transparent;color:var(--g600);font-family:Tajawal,sans-serif;font-weight:900;font-size:.72rem;cursor:pointer;white-space:nowrap">اليوم</button>
+                <button onclick="_archClearDate()" title="إلغاء" style="align-self:flex-end;padding:.5rem .6rem;border-radius:8px;border:1.5px solid var(--border);background:transparent;color:var(--t2);font-weight:900;font-size:.72rem;cursor:pointer">✕</button>
+            </div>
             <div class="arch-sec" id="archSec-doll">
                 <div class="stitle">
                     <span>🛍️ أرشيف السلعة</span>
@@ -494,7 +502,7 @@
             </div>
             <div class="arch-sec" id="archSec-gold">
                 <div class="stitle" style="margin-top:.5rem">
-                    <span><i class="fas fa-folder-open"></i> أرشيف الفواتير</span>
+                    <span>⚱️ أرشيف لاكاص</span>
                     <span id="archiveCount" style="font-size:.58rem;background:var(--g700);color:#fff;padding:.1rem .5rem;border-radius:1rem">0</span>
                 </div>
                 <div id="archiveList"></div>
@@ -1118,13 +1126,13 @@
 
 
 <!-- ═══ ملفات JS ═══ -->
-<script src="./firebase.js?v=261"></script>
-<script src="./app.js?v=261"></script>
-<script src="./assistant.js?v=261"></script>
-<script src="./inventory.js?v=261"></script>
-<script src="./invoice.js?v=261"></script>
-<script src="./raffinage.js?v=261"></script>
-<script src="./auth.js?v=261"></script>
+<script src="./firebase.js?v=267"></script>
+<script src="./app.js?v=267"></script>
+<script src="./assistant.js?v=267"></script>
+<script src="./inventory.js?v=267"></script>
+<script src="./invoice.js?v=267"></script>
+<script src="./raffinage.js?v=267"></script>
+<script src="./auth.js?v=267"></script>
 
 
 <!-- ═══ شاشة السيريل نامبر ═══ -->
