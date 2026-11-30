@@ -1,6 +1,6 @@
 /* ═══════════ STATE ═══════════ */
 /* 🏷️ رقم النسخة — يظهر في الإعدادات لمعرفة أي إصدار محمّل فعلاً */
-window.APP_VERSION='v267';
+window.APP_VERSION='v268';
 /* 👆 تفويض النقر على بطاقة ذهب البيع (يعمل مهما أُعيد تصيير محتواها) */
 if(!window._gsCardBound){
     window._gsCardBound=true;
@@ -4364,6 +4364,17 @@ window.printLogView=()=>{
 /* ═══ واتساب — PDF عبر Web Share API (جوال) أو نافذة طباعة (كمبيوتر) ═══ */
 /* ══ بناء HTML سجل الزبون — يُستخدَم مع html2pdf مثل الفاتورة تماماً ══ */
 /* 🔢 يمنع انقسام الأرقام (مع وحدتها) على سطرين في السجل — يمسّ النص فقط لا وسوم HTML */
+/* 🧾 فاتورة العملية: [النوع, المعرّف] أو null */
+function _opDocRef(o){
+    if(!o)return null;
+    const has=(arr,id)=>Array.isArray(arr)&&arr.some(v=>v&&v.id===id);
+    if(o._doc&&o._doc[1])return o._doc;
+    if(o.did){ if(typeof dollInvoices!=='undefined'&&has(dollInvoices,o.did))return ['doll',o.did];
+               if(typeof dubaiInvoices!=='undefined'&&has(dubaiInvoices,o.did))return ['dubai',o.did]; }
+    if(o.iid&&typeof invoices!=='undefined'&&has(invoices,o.iid))return ['inv',o.iid];
+    if(o.rid&&typeof rafInvoices!=='undefined'&&has(rafInvoices,o.rid))return ['raf',o.rid];
+    return null;
+}
 function _nwNums(l){
     /* الرقم يُعزل باتجاه LTR حتى لا تنقلب مجموعات الآلاف (140 000 000 ← 000 000 140) داخل نص عربي */
     const re=/([−+\-]?\d(?:[\d.,]|[ \u00a0\u202f](?=\d))*)(\s?(?:غ|دج|g|DZD)(?![\u0621-\u064a]))?/g;
@@ -4442,10 +4453,12 @@ function buildCustomerLogHtml(c,custOps,custView){
             ?`<div style="font-size:12px;color:#1f2937;line-height:1.6">${
                 dlines.map(l=>`<span style="display:block;margin-bottom:2px">${_nwNums(l)}</span>`).join('')}</div>`:'';
         const _amtS=f(Math.abs(_da.a),unit==='DZD'?0:2);
-        const _dtH=String(o.dt||'—').replace(/\s*à\s*/,'<br>');
-        return`<tr style="background:${bg}">
-            <td style="padding:8px 6px;font-size:10px;color:#6b7280;white-space:nowrap;border-bottom:1px solid #e5e7eb;vertical-align:top;line-height:1.4">${_dtH}</td>
-            <td style="padding:8px 6px;font-size:11px;font-weight:800;border-right:1px solid #eef0f3;color:${tc};border-bottom:1px solid #e5e7eb;vertical-align:top;line-height:1.35">${_nameOf(o)}${!custView?`<br><span style="font-size:9px;color:#9ca3af;font-weight:600;font-style:italic">✍️ ${o.by||o.empOwner||user||''}</span>`:''}</td>
+        const _dtH=String(o.dt||'—').replace(/\s*(?:à|,)\s*/,'<br>');
+        const _ref=_opDocRef(o);
+        const _click=_ref?` onclick="try{parent.viewDoc('${_ref[0]}','${String(_ref[1]).replace(/'/g,"\\'")}')}catch(e){}" style="background:${bg};cursor:pointer"`:` style="background:${bg}"`;
+        return`<tr${_click}>
+            <td style="padding:8px 6px;font-size:10px;color:#6b7280;overflow-wrap:anywhere;border-bottom:1px solid #e5e7eb;vertical-align:top;line-height:1.4">${_dtH}</td>
+            <td style="padding:8px 6px;font-size:11px;font-weight:800;border-right:1px solid #eef0f3;color:${tc};border-bottom:1px solid #e5e7eb;vertical-align:top;line-height:1.35">${_nameOf(o)}${_ref?`<br><span style="font-size:9px;color:#b8860b;font-weight:800">🧾 الفاتورة</span>`:''}${!custView?`<br><span style="font-size:9px;color:#9ca3af;font-weight:600;font-style:italic">✍️ ${o.by||o.empOwner||user||''}</span>`:''}</td>
             <td style="padding:8px 6px;font-size:12px;font-weight:900;border-right:1px solid #eef0f3;color:${amtColor};border-bottom:1px solid #e5e7eb;vertical-align:top;line-height:1.3;white-space:nowrap;${_amtS.length>9?'font-size:10px;':''}" dir="ltr">${amtSign}${_amtS}<br><span style="font-size:9px;font-weight:700">${unit}</span></td>
             <td style="padding:8px 8px;font-size:12px;border-right:1px solid #eef0f3;border-bottom:1px solid #e5e7eb;vertical-align:top">${detailHtml}</td>
         </tr>`;}).join('');

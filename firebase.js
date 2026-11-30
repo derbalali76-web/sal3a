@@ -376,7 +376,11 @@ function _applyEvt(st,evt){
     }
 
     /* تسجيل العملية في السجل */
-    if(disp.op){st.ops.push({...disp.op,id:evt.id});}
+    if(disp.op){
+        /* 🧾 ربط العملية بفاتورتها (لفتحها بالضغط من سجل الزبون) */
+        const _dk=disp.dollInvoice?['doll',disp.dollInvoice.id]:disp.invoice?['inv',disp.invoice.id]:disp.rafInvoice?['raf',disp.rafInvoice.id]:disp.dubaiInvoice?['dubai',disp.dubaiInvoice.id]:null;
+        st.ops.push(_dk&&_dk[1]?{...disp.op,id:evt.id,_doc:_dk}:{...disp.op,id:evt.id});
+    }
 
     switch(evt.type){
 
