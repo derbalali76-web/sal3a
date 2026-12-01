@@ -9,7 +9,7 @@ const NS = (() => { try {
   return (safe || 'root') + '#' + (h>>>0).toString(36);
 } catch(e){ return 'root'; } })();
 const CACHE_PREFIX = 'goldpro@' + NS + '-';
-const CACHE = CACHE_PREFIX + 'v276';
+const CACHE = CACHE_PREFIX + 'v277';
 const ASSETS = [
   './',
   './index.html',
@@ -56,7 +56,7 @@ self.addEventListener('fetch', e => {
   /* فقط نفس النطاق (لا Firebase ولا CDN) */
   if (url.origin !== self.location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })   /* تحقّق دائماً من الخادم (ETag) — لا نسخة قديمة من كاش HTTP */
       .then(res => {
         if (res && res.ok) {
           const copy = res.clone();

@@ -1,6 +1,6 @@
 /* ═══════════ STATE ═══════════ */
 /* 🏷️ رقم النسخة — يظهر في الإعدادات لمعرفة أي إصدار محمّل فعلاً */
-window.APP_VERSION='v276';
+window.APP_VERSION='v277';
 /* 👆 تفويض النقر على بطاقة ذهب البيع (يعمل مهما أُعيد تصيير محتواها) */
 if(!window._gsCardBound){
     window._gsCardBound=true;
@@ -244,7 +244,7 @@ function uid(){return '_'+Math.random().toString(36).slice(2,9)+Date.now().toStr
                 if(!perm||perm.speechRecognition!=='granted')perm=await P.requestPermissions();
                 if(!perm||perm.speechRecognition!=='granted')throw {error:'not-allowed'};
                 this._fire('start');
-                const r=await P.start({language:this.lang||'ar-DZ',maxResults:Math.max(1,this.maxAlternatives||1),partialResults:false,popup:false});
+                const r=await P.start({language:this.lang||'ar-DZ',maxResults:Math.max(1,this.maxAlternatives||1),partialResults:false,popup:true,prompt:'تكلم الآن…'});
                 const m=(r&&r.matches)||[];
                 if(!m.length)throw {error:'no-speech'};
                 const res=m.map(t=>({transcript:t,confidence:1})); res.isFinal=true;

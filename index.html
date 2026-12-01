@@ -43,7 +43,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
-    <link rel="stylesheet" href="./style.css?v=276">
+    <link rel="stylesheet" href="./style.css?v=277">
 </head>
 <body>
 <script>
@@ -1134,13 +1134,13 @@
 
 
 <!-- ═══ ملفات JS ═══ -->
-<script src="./firebase.js?v=276"></script>
-<script src="./app.js?v=276"></script>
-<script src="./assistant.js?v=276"></script>
-<script src="./inventory.js?v=276"></script>
-<script src="./invoice.js?v=276"></script>
-<script src="./raffinage.js?v=276"></script>
-<script src="./auth.js?v=276"></script>
+<script src="./firebase.js?v=277"></script>
+<script src="./app.js?v=277"></script>
+<script src="./assistant.js?v=277"></script>
+<script src="./inventory.js?v=277"></script>
+<script src="./invoice.js?v=277"></script>
+<script src="./raffinage.js?v=277"></script>
+<script src="./auth.js?v=277"></script>
 
 
 <!-- ═══ شاشة السيريل نامبر ═══ -->
@@ -1284,7 +1284,17 @@
 /* ─── Service Worker ─── */
 if('serviceWorker' in navigator){
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    navigator.serviceWorker.register('./sw.js').then(reg=>{
+      /* 🔄 عند الرجوع للتطبيق: ابحث عن نسخة جديدة */
+      document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ try{reg.update();}catch(e){} } });
+      setInterval(()=>{ try{reg.update();}catch(e){} }, 30*60*1000);
+    }).catch(()=>{});
+  });
+  /* نسخة جديدة استلمت التحكّم → أعد التحميل مرة واحدة لتعمل الملفات الجديدة */
+  let _swHad=!!navigator.serviceWorker.controller, _swReloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!_swHad){ _swHad=true; return; }   /* أول تثبيت: لا حاجة لإعادة التحميل */
+    if(_swReloaded)return; _swReloaded=true; location.reload();
   });
 }
 
