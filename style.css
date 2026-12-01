@@ -1153,3 +1153,11 @@ body.cal-locked #loginOverlay{ display:none !important; }
 #dollarModal #goodsTotal tr.gs-r td{background:rgba(212,160,23,.1);font-weight:900}
 #dollarModal #goodsTotal tr.gs-a td{font-weight:900}
 #dollarModal #goodsTotal .gs-empty{padding:.6rem;text-align:center;color:var(--t3);font-weight:800}
+/* v272 · خط أغلظ داخل الجداول */
+#dollarModal .g-row>*,#dollarModal .ks-row>*,#dollarModal .cf-row>*,#dollarModal .gtr>*,#dollarModal #goodsCash,#dollarModal #liveKassiW,#dollarModal #goodsNote{
+    font-weight:900!important;font-size:.95rem!important;color:var(--t)!important;font-family:Tajawal,sans-serif!important}
+#dollarModal .g-row input::placeholder,#dollarModal .ks-row input::placeholder,#dollarModal .cf-row input::placeholder,#dollarModal .gtr input::placeholder{font-weight:700;color:var(--t3)}
+#dollarModal .g-eq,#dollarModal .ks-eq,#dollarModal .cf-eq,#dollarModal #cashiEq{font-size:.82rem!important;font-weight:900!important;color:var(--tc)!important}
+#dollarModal .gth span{font-size:.72rem;font-weight:900}
+#dollarModal .gtf span{font-size:.8rem;font-weight:900}
+#dollarModal .gtsec+.gtsec{margin-top:.5rem!important}

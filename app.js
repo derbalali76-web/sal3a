@@ -1,6 +1,6 @@
 /* ═══════════ STATE ═══════════ */
 /* 🏷️ رقم النسخة — يظهر في الإعدادات لمعرفة أي إصدار محمّل فعلاً */
-window.APP_VERSION='v271';
+window.APP_VERSION='v272';
 /* 👆 تفويض النقر على بطاقة ذهب البيع (يعمل مهما أُعيد تصيير محتواها) */
 if(!window._gsCardBound){
     window._gsCardBound=true;
@@ -1919,14 +1919,21 @@ function _updDollarEq(){} /* مُحيَّدة — لا سعر صرف في نظا
 window.showDollarBalance=()=>{}; /* مُحيَّدة */
 /* ── تبويبات نافذة السلعة: إظهار/إخفاء الأقسام ── */
 const _GSECS=['secGoods','secRotor','secCash','secKass','secCashi','secCashiFee','secLiveKassi','secNote','goodsPhotoSec'];
-/* 🗂️ فلترات السلعة: قسم واحد ظاهر في كل مرة (الضغط على زر يُظهر جدوله) */
+/* 🗂️ فلترات السلعة: جدول السلعة ظاهر دائماً، وكل زر يُظهر/يُخفي جدوله تحته */
+function _gSecShow(id,on){
+    const e=document.getElementById(id); if(!e)return;
+    e.style.display=on?'':'none';
+    const b=document.querySelector(`#goodsTabs .gtab[data-sec="${id}"]`); if(b)b.classList.toggle('on',!!on);
+}
 window._toggleGoodsSec=(secId)=>{
-    if(!document.getElementById(secId))return;
-    _GSECS.forEach(id=>{const e=document.getElementById(id);if(e)e.style.display=(id===secId)?'':'none';});
-    document.querySelectorAll('#goodsTabs .gtab').forEach(b=>b.classList.toggle('on',b.getAttribute('data-sec')===secId));
-    if(secId==='secNote')setTimeout(()=>{const n=document.getElementById('goodsNote');if(n)n.focus();},50);
+    const e=document.getElementById(secId); if(!e)return;
+    if(secId==='secGoods'){ _gSecShow('secGoods',true); e.scrollIntoView({behavior:'smooth',block:'nearest'}); return; }
+    const open=e.style.display==='none';
+    _gSecShow(secId,open);
+    if(open){ setTimeout(()=>{ e.scrollIntoView({behavior:'smooth',block:'nearest'});
+        const f=e.querySelector('input:not([type=file]),select'); if(f&&secId!=='goodsPhotoSec')f.focus({preventScroll:true}); },60); }
 };
-window._resetGoodsSecs=()=>{ window._toggleGoodsSec('secGoods'); };
+window._resetGoodsSecs=()=>{ _GSECS.forEach(id=>_gSecShow(id,id==='secGoods')); };
 /* 🪪 بطاقة الزبون الاحترافية عند الضغط على اسمه في الدفتر */
 window.openGoodsFor=(name)=>{
     const kind=(window._custKind||{})[name]||'market';
@@ -2872,8 +2879,10 @@ window.editDoll=(id)=>{
         if(cb){cb.innerHTML='';d.cashiFee.items.forEach(it=>window._addCashiFeeRow({w:it.w,k:it.k,p:it.p}));window._addCashiFeeRow();_cashiFeeChanged();}
     }
     /* افتح الأقسام التي تحتوي بيانات */
-    /* الفلترات تُظهر بعلامة كل قسم فيه بيانات — نفتح جدول السلعة */
-    window._toggleGoodsSec('secGoods');
+    /* تعديل: افتح جدول كل قسم فيه بيانات تحت جدول السلعة */
+    window._resetGoodsSecs();
+    [[_rot,'secRotor'],[d.cash,'secCash'],[d.kass&&d.kass.items&&d.kass.items.length,'secKass'],[d.cashiCash,'secCashi'],
+     [d.cashiFee&&d.cashiFee.items&&d.cashiFee.items.length,'secCashiFee'],[d.note,'secNote']].forEach(([c,id])=>{if(c)_gSecShow(id,true);});
     _updGoodsTotal();
     _addGoodsRow(); /* سطر فارغ للإضافة */
     _updGoodsTotal();
