@@ -92,7 +92,17 @@ function _afterLogin(){
             });
         }
     }catch(e){}
-    /* حمّل بيانات هذا المستخدم المحليّة (ترباح/حاسبة دبي) بمفتاحه الخاص */
+    /* 🔐 المالك: تأكّد من ربط محله بسرياله (يُكتب مرة واحدة — يصلح مطالبةً تأخّرت بسبب الشبكة) */
+    try{
+        const _me2=(window._currentUser||_currentUser||'').toLowerCase();
+        const _own2=(!window._dataSpace)||(window._dataSpace===_me2);
+        if(_own2&&_db&&window._snHashCur&&window._snOwner===_me2){
+            _db.ref('goldpro/_shops/'+_me2).once('value',s=>{
+                if(!s.exists())_db.ref('goldpro/_shops/'+_me2).set(window._snHashCur).catch(()=>{});
+            },()=>{});
+        }
+    }catch(e){}
+        /* حمّل بيانات هذا المستخدم المحليّة (ترباح/حاسبة دبي) بمفتاحه الخاص */
     try{ if(typeof _loadTarbah==='function')_loadTarbah(); }catch(e){}
     try{ if(typeof _loadTbNotes==='function')_loadTbNotes(); }catch(e){}
     try{ if(typeof _loadDubaiCalc==='function')_loadDubaiCalc(); }catch(e){}
@@ -304,6 +314,8 @@ async function setupFirstUser(){
         try{
             await _raceTO(firebase.database().ref('goldpro/_serials/'+window._snHashCur+'/owner').set(uname),5000);
             window._snOwner=uname;
+            /* 🔐 ربط المحل بسرياله — القواعد لا تسمح بالبيانات إلا لمحل سرياله مفعّل */
+            try{ await _raceTO(firebase.database().ref('goldpro/_shops/'+uname).set(window._snHashCur),5000); }catch(_){}
             try{localStorage.setItem('gp12_sn_own',JSON.stringify({h:window._snHashCur,owner:uname,name:window._snName||''}));}catch(_){}
         }catch(e){
             /* سبقه غيره للمطالبة؟ (بمهلة) */
@@ -528,34 +540,9 @@ const _SN_LS='gp12_sn';
 /* 🔒 السريالات مدمجة في التطبيق — تعمل بلا إنترنت وبلا أي عمل في Console.
    القيمة = اسم المحل للعرض. الهاش SHA-256 لا يكشف الرمز.
    الربط بالمالك (سريال واحد = محل واحد) يُحفظ في Firebase تلقائياً أول تفعيل. */
-const _SERIALS={
-    /* سريالاتك القديمة — تبقى صالحة */
-    'aff63724d67973681f4b2274fd723fd270b69bdd655c65700e4797429b99744d':'',
-    'a4378c41b30faff270e9bb853650168a56aa9110bf00a35fb10072314659c5ad':'S2',
-    '88b10f66cf0b46016ff518d0335b9ff969c55de520a92c8e5d8192c1f0fff336':'S3',
-    /* ═══ 10 سريالات للتوزيع ═══ */
-    '61f5d9e15a15337d79363cb53e23da624ad7d07575e9724ee7c4c3b90915f311':'محل 1',
-    'a7dafdccb9793339ec3e4af429e4a08342f70f567a5632f266483862085e816a':'محل 2',
-    'ff0abc4fb360b6c734f3bb09ee10926d15582aeee4af7f7a9bc7366c9d5825a5':'محل 3',
-    'c896a5e703f4cfb452a0058173d14a656ec46c8de1d2e32237bdeae412a0d542':'محل 4',
-    '2ca1024cb2ec68aebf2df05eb720d305d95d332ab032d245b7df109e504cdcc9':'محل 5',
-    '90418bba315f4c83421b8c4645c7d40a6413fc075003b18906e7d14839e3a88e':'محل 6',
-    'fac4b291957a5da306ee8ca6d64b52b861f1b03ecd39301f3516d8e494ce8357':'محل 7',
-    'b47b612f7332e6041f20eac2ac57b3c2bb7d1bb341c10a56eca3ad4deeccc4b6':'محل 8',
-    'f2b47d01f87d2d496397e167895e78b7c1846d919bc680de33b6b82f48c1dcc6':'محل 9',
-    '329709f726a3213e9ea62a00ec376cc95a068e8002902fb5d682f7551863e6aa':'محل 10',
-    /* ═══ 10 سريالات جديدة للتوزيع (أكتوبر) ═══ */
-    '91b805351133af4477de797eb7721a6510177a98f298233a897f401c266b80ec':'',
-    '2eb1f733788e4261e3141c9f1be732caf7e6d7bf0e4212f6a26b99555993b3fa':'',
-    '831540bb1adf3b7924c7fb5073c4d029b8a0f7d7dbb73caec6b03b55b88d440f':'',
-    'b68139e3a0004eb0e1e040f7b875b5453ef0bad69b4a755f716d354a5cda6093':'',
-    '01e58869b7dfa6ce3b33a39554ee72fddb764819329de8b4af8ad8a7f75081c9':'',
-    'ffe397148779e76f9458365e45a5088807d7827c3920c3b512cdd1e46c6a7042':'',
-    '1abe0cb731faaffb1c5533e9c614fc76240d5066f7ccbbd1c5886c484b328eb4':'',
-    'c2a69147862f4f8b652ede00858c43889571fb127332fe7cab6823019321af86':'',
-    '63b010bf59f116c1d57a9e1fae2a1db625d811db1548430cdee1d6d7f30ed29c':'',
-    'be40bafc6bc3693911c9ea849b0d87ce3fa525d692694d45ffe94d362290dbd7':'',
-};
+/* 🔒 السريالات لا تُكتب في الكود (المستودع عام): سجلّها الوحيد في Firebase
+   goldpro/_serials/{sha256} = {active, name, owner} — يضيفها صاحب التطبيق من Console فقط. */
+const _SERIALS={};
 /* 🌐 سريالات Firebase: goldpro/_serials/{sha256} = {site, name, active}
    لا يمكن سردها — تُقرأ بالهاش فقط (من يعرف السريال فقط يصل لعقدته). */
 async function _fetchSerial(hash){
