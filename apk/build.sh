@@ -58,8 +58,8 @@ for f in $(find "$RES" -name splash.png); do
   convert -size "$dim" xc:white \( "$ICON" -resize "${s}x${s}" \) -gravity center -composite "$f"
 done
 
-# الكاميرا (تصوير السلعة) — نافذة اختيار الملف تطلبها
-sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />#' android/app/src/main/AndroidManifest.xml
+# الكاميرا (تصوير السلعة) + الميكروفون (التعرّف على الصوت بمحرّك الهاتف)
+sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries>#' android/app/src/main/AndroidManifest.xml
 
 # رقم النسخة = رقم التشغيل في GitHub Actions
 sed -i -E "s/versionCode [0-9]+/versionCode $VCODE/; s/versionName \"[^\"]*\"/versionName \"1.$VCODE\"/" android/app/build.gradle

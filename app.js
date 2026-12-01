@@ -1,6 +1,6 @@
 /* ═══════════ STATE ═══════════ */
 /* 🏷️ رقم النسخة — يظهر في الإعدادات لمعرفة أي إصدار محمّل فعلاً */
-window.APP_VERSION='v275';
+window.APP_VERSION='v276';
 /* 👆 تفويض النقر على بطاقة ذهب البيع (يعمل مهما أُعيد تصيير محتواها) */
 if(!window._gsCardBound){
     window._gsCardBound=true;
@@ -223,6 +223,42 @@ window.fmtDin=fmtDin;
 function uid(){return '_'+Math.random().toString(36).slice(2,9)+Date.now().toString(36)}
 
 
+/* 🎙️ تطبيق أندرويد (APK): WebView لا يدعم SpeechRecognition — نستعمل محرّك الهاتف عبر إضافة Capacitor
+   ونقلّد واجهة المتصفح نفسها، فتعمل كل أزرار الميكروفون (الفاتورة، الرئيسية، المساعد) بلا تعديل. */
+(function(){
+    const C=window.Capacitor;
+    if(!C||!(C.isNativePlatform&&C.isNativePlatform()))return;
+    if(window.SpeechRecognition||window.webkitSpeechRecognition)return;
+    const P=(C.Plugins&&C.Plugins.SpeechRecognition)||(C.registerPlugin&&C.registerPlugin('SpeechRecognition'));
+    if(!P)return;
+    class NativeSR{
+        constructor(){this.lang='ar-DZ';this.continuous=false;this.interimResults=false;this.maxAlternatives=1;
+            this.onstart=null;this.onresult=null;this.onerror=null;this.onend=null;this._live=false;}
+        _fire(n,e){try{const f=this['on'+n];if(typeof f==='function')f.call(this,e||{});}catch(_){}}
+        async start(){
+            if(this._live)return; this._live=true;
+            try{
+                const av=await P.available().catch(()=>({available:false}));
+                if(!av||!av.available)throw {error:'service-not-allowed'};
+                let perm=await P.checkPermissions().catch(()=>null);
+                if(!perm||perm.speechRecognition!=='granted')perm=await P.requestPermissions();
+                if(!perm||perm.speechRecognition!=='granted')throw {error:'not-allowed'};
+                this._fire('start');
+                const r=await P.start({language:this.lang||'ar-DZ',maxResults:Math.max(1,this.maxAlternatives||1),partialResults:false,popup:false});
+                const m=(r&&r.matches)||[];
+                if(!m.length)throw {error:'no-speech'};
+                const res=m.map(t=>({transcript:t,confidence:1})); res.isFinal=true;
+                this._fire('result',{resultIndex:0,results:[res]});
+            }catch(e){
+                const code=(e&&e.error)||((e&&String(e.message||e).match(/permission/i))?'not-allowed':'no-speech');
+                this._fire('error',{error:code});
+            }finally{ this._live=false; this._fire('end'); }
+        }
+        stop(){ try{P.stop();}catch(_){} }
+        abort(){ this.stop(); }
+    }
+    window.SpeechRecognition=NativeSR; window.webkitSpeechRecognition=NativeSR;
+})();
 /* ═══════════ VOICE INPUT ═══════════ */
 let _voiceActive=false;
 window.startVoice=function(target){
