@@ -67,3 +67,9 @@ node_modules/
 
 # dataconnect generated files
 .dataconnect
+
+# Android APK build (generated in CI)
+apk/android/
+apk/capacitor.config.json
+*.apk
+*.jks
