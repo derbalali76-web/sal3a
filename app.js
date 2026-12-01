@@ -1,6 +1,6 @@
 /* ═══════════ STATE ═══════════ */
 /* 🏷️ رقم النسخة — يظهر في الإعدادات لمعرفة أي إصدار محمّل فعلاً */
-window.APP_VERSION='v279';
+window.APP_VERSION='v280';
 /* 👆 تفويض النقر على بطاقة ذهب البيع (يعمل مهما أُعيد تصيير محتواها) */
 if(!window._gsCardBound){
     window._gsCardBound=true;
@@ -6844,17 +6844,38 @@ window.showDubaiMonth=(mKey)=>{
         if(window._userRole==='employee'){ const p=document.getElementById('page-empHome'); return !!(p&&p.classList.contains('active')); }
         const h=document.getElementById('page-home'); return !h||h.classList.contains('active');
     }
+    const _onLogin=()=>{ const lo=document.getElementById('loginOverlay'); return !!(lo&&_vis(lo)&&!lo.classList.contains('fade-out')); };
+    /* خطوة رجوع واحدة: true = عولجت (أُغلقت نافذة أو رجعنا للرئيسية) · false = نحن في الرئيسية */
+    function _backStep(){
+        const ov=_topOverlay();
+        if(ov){ _closeOverlay(ov); return true; }
+        const ball=document.getElementById('hdrCenterWrap');
+        if(ball&&ball.classList.contains('open')){ ball.classList.remove('open'); return true; }
+        if(!_onHome()){ try{ switchPage('home'); }catch(e){} try{scrollTo({top:0,behavior:'smooth'});}catch(e){} return true; }
+        return false;
+    }
+    const _cap=window.Capacitor;
+    const _App=_cap&&_cap.Plugins&&_cap.Plugins.App;
+    const _native=!!(_App&&_cap.isNativePlatform&&_cap.isNativePlatform());
+    if(_native){
+        /* 📱 تطبيق APK: زر الرجوع يصل هنا مباشرة؛ ضغطتان في الرئيسية خلال ثانيتين → خروج فعلي */
+        let _lastBack=0;
+        _App.addListener('backButton',()=>{
+            if(_onLogin()){ _App.exitApp(); return; }
+            if(_backStep()){ _lastBack=0; return; }
+            const now=Date.now();
+            if(now-_lastBack<2000){ _App.exitApp(); return; }
+            _lastBack=now;
+            try{ toast('اضغط رجوع مرة أخرى للخروج','info'); }catch(e){}
+        });
+        return;
+    }
+    /* 🌐 المتصفح/PWA: حارس في سجل التصفح */
     let _exitTimer=null;
     const _push=()=>{ try{ history.pushState({gpBack:1},''); }catch(e){} };
     window.addEventListener('popstate',()=>{
-        /* شاشة الدخول/التفعيل: اترك الرجوع يعمل طبيعياً */
-        const lo=document.getElementById('loginOverlay');
-        if(lo&&_vis(lo)&&!lo.classList.contains('fade-out')) return;
-        const ov=_topOverlay();
-        if(ov){ _closeOverlay(ov); _push(); return; }
-        const ball=document.getElementById('hdrCenterWrap');
-        if(ball&&ball.classList.contains('open')){ ball.classList.remove('open'); _push(); return; }
-        if(!_onHome()){ try{ switchPage('home'); }catch(e){} try{scrollTo({top:0,behavior:'smooth'});}catch(e){} _push(); return; }
+        if(_onLogin()) return;   /* شاشة الدخول/التفعيل: اترك الرجوع يعمل طبيعياً */
+        if(_backStep()){ _push(); return; }
         /* في الرئيسية: لا نعيد الحارس — ضغطة ثانية خلال ثانيتين تُغلق التطبيق */
         try{ toast('اضغط رجوع مرة أخرى للخروج','info'); }catch(e){}
         clearTimeout(_exitTimer);
