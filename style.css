@@ -1104,3 +1104,52 @@ body.cal-locked #loginOverlay{ display:none !important; }
 #dollarModal .mactions button{padding:.8rem;border-radius:14px;font-size:.92rem;font-weight:900;display:flex;align-items:center;justify-content:center;gap:.4rem}
 #dollarModal .mactions .bg{background:linear-gradient(135deg,#16a34a,#15803d);flex:2}
 #dollarModal .mactions .bgy{flex:1}
+
+/* ═══ v271 · نافذة شراء/بيع السلعة: فلترات في سطر واحد + جداول ═══ */
+#dollarModal #goodsTabs{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.28rem;margin:.1rem 0 .5rem;flex-wrap:nowrap}
+#dollarModal .gtab{position:relative;flex:none!important;min-height:52px;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:.12rem;
+    padding:.35rem .05rem;border-radius:11px;border:1.5px solid var(--tc)!important;background:var(--card2)!important;color:var(--tc)!important;cursor:pointer;font-family:Tajawal,sans-serif;min-width:0}
+#dollarModal .gtab[style*="display:none"],#dollarModal .gtab.gt-hide{display:none!important}
+#dollarModal .gtab.on{background:var(--tc)!important;color:#fff!important}
+#dollarModal .gtab .gti{font-size:1.05rem;line-height:1}
+#dollarModal .gtab .gtl{font-size:.56rem!important;font-weight:900;line-height:1.1;text-align:center}
+#dollarModal .gtab .gtb{position:absolute;top:-7px;left:-4px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;font-size:.56rem;font-weight:900;line-height:15px;
+    background:var(--tc);color:#fff;border:1.5px solid #fff;display:none}
+#dollarModal .gtab.on .gtb{background:#fff;color:var(--tc);border-color:var(--tc)}
+#dollarModal .gtab .gtb.has{display:block}
+#dollarModal .gcust{background:rgba(22,163,74,.07);border:2px solid #16a34a;border-radius:16px;padding:.55rem .65rem;margin-bottom:.55rem}
+#dollarModal.sell .gcust{background:rgba(220,38,38,.06);border-color:#dc2626}
+#dollarModal .gcust-lbl{font-size:.85rem;font-weight:900;color:#15803d;margin-bottom:.3rem}
+#dollarModal.sell .gcust-lbl{color:#b91c1c}
+#dollarModal #goodsCustomer{width:100%;margin:0;font-size:1.15rem!important;font-weight:900!important;text-align:right;border:1.5px solid var(--border)!important;border-radius:12px;background:var(--card2)}
+#dollarModal .gcust-bal{font-size:.72rem;font-weight:800;color:var(--t2);margin-top:.3rem;min-height:1em}
+#dollarModal .gtsec{margin-top:.2rem!important;padding:.45rem!important;border:1.5px solid var(--tr)!important;border-radius:12px!important;background:var(--card2)!important}
+#dollarModal .gsec-t{display:block;font-weight:900;font-size:.85rem;color:var(--tc);margin-bottom:.3rem}
+#dollarModal .gth,#dollarModal .gtf{display:grid;gap:0;background:var(--tb);color:var(--tc);font-weight:900;font-size:.66rem;text-align:center;border:1px solid var(--tr)}
+#dollarModal .gth span,#dollarModal .gtf span{padding:.3rem .1rem;border-left:1px solid var(--tr);min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#dollarModal .gth span:last-child,#dollarModal .gtf span:last-child{border-left:none}
+#dollarModal .gtf{border-top:none;font-size:.72rem}
+#dollarModal .gtb-body{display:flex!important;flex-direction:column;gap:0!important;max-height:30vh;overflow-y:auto}
+#dollarModal .g-row,#dollarModal .ks-row,#dollarModal .cf-row,#dollarModal .gtr{display:grid!important;gap:0!important;border:1px solid var(--tr);border-top:none;align-items:stretch}
+#dollarModal .gtr{border-top:none}
+#dollarModal .g-row>*,#dollarModal .ks-row>*,#dollarModal .cf-row>*,#dollarModal .gtr>*{margin:0!important;min-width:0;border-radius:0!important;border:none!important;border-left:1px solid var(--tr)!important;
+    background:transparent;text-align:center!important;font-size:.85rem;padding:.45rem .15rem!important;height:auto;box-shadow:none}
+#dollarModal .g-row>*:last-child,#dollarModal .ks-row>*:last-child,#dollarModal .cf-row>*:last-child,#dollarModal .gtr>*:last-child{border-left:none!important}
+#dollarModal .g-row input,#dollarModal .g-row select,#dollarModal .ks-row input,#dollarModal .cf-row input,#dollarModal .gtr input{background:var(--card)!important}
+#dollarModal .g-eq,#dollarModal .ks-eq,#dollarModal .cf-eq,#dollarModal #cashiEq{display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--tc);font-size:.72rem!important;white-space:nowrap}
+#dollarModal .g-cols{grid-template-columns:1.35fr 1fr .8fr 1fr 1fr 24px}
+#dollarModal .ks-cols{grid-template-columns:1fr 1fr 1fr}
+#dollarModal .cf-cols{grid-template-columns:1fr .85fr 1fr 1.1fr}
+#dollarModal .rot-cols{grid-template-columns:1fr 1fr 1fr}
+#dollarModal .cs-cols{grid-template-columns:1.2fr 1.1fr 1fr}
+#dollarModal .one-cols{grid-template-columns:1fr}
+#dollarModal .g-row .g-del{width:auto!important;height:auto!important;background:transparent!important;color:#dc2626!important;padding:0!important}
+#dollarModal #goodsCash,#dollarModal #liveKassiW{border:1px solid var(--tr)!important;border-top:none!important;border-radius:0!important;text-align:center!important;font-size:.95rem}
+#dollarModal #goodsTotal{margin-top:.55rem;border:2px solid #d4a017!important;border-radius:14px;overflow:hidden;background:var(--card2)!important;padding:0!important;font-size:.8rem!important;text-align:right!important}
+#dollarModal #goodsTotal .gs-t{background:#d4a017;color:#fff;font-weight:900;padding:.3rem .7rem;font-size:.82rem}
+#dollarModal #goodsTotal table{width:100%;border-collapse:collapse}
+#dollarModal #goodsTotal td{padding:.28rem .6rem;border-bottom:1px solid rgba(212,160,23,.25);font-weight:700;color:var(--t)}
+#dollarModal #goodsTotal td+td{text-align:left;white-space:nowrap;font-weight:800}
+#dollarModal #goodsTotal tr.gs-r td{background:rgba(212,160,23,.1);font-weight:900}
+#dollarModal #goodsTotal tr.gs-a td{font-weight:900}
+#dollarModal #goodsTotal .gs-empty{padding:.6rem;text-align:center;color:var(--t3);font-weight:800}

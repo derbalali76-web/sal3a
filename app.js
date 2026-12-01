@@ -1,6 +1,6 @@
 /* ═══════════ STATE ═══════════ */
 /* 🏷️ رقم النسخة — يظهر في الإعدادات لمعرفة أي إصدار محمّل فعلاً */
-window.APP_VERSION='v268';
+window.APP_VERSION='v271';
 /* 👆 تفويض النقر على بطاقة ذهب البيع (يعمل مهما أُعيد تصيير محتواها) */
 if(!window._gsCardBound){
     window._gsCardBound=true;
@@ -1893,6 +1893,7 @@ function _renderGoodsPhotoPreview(){
             <button type="button" onclick="_clearGoodsPhoto()" style="border:none;border-radius:8px;background:rgba(220,38,38,.12);color:#dc2626;font-weight:800;font-size:.7rem;padding:.35rem .6rem;cursor:pointer;font-family:Tajawal,sans-serif">✕ إزالة الصورة</button>`;
         box.style.display='flex';
     }else{ box.innerHTML=''; box.style.display='none'; }
+    if(typeof _updGoodsTotal==='function')try{_updGoodsTotal();}catch(e){}
 }
 /* 🔍 عرض صورة سلعة من المخزون (محليّاً أولاً ثم من فايرباز عند الاتصال) */
 window._viewGoodsImg=(imgId)=>{
@@ -1917,21 +1918,15 @@ window.setDollPaid=(v)=>{ _dollPaid=true; }; /* مُحيَّدة — أزرار 
 function _updDollarEq(){} /* مُحيَّدة — لا سعر صرف في نظام السلعة */
 window.showDollarBalance=()=>{}; /* مُحيَّدة */
 /* ── تبويبات نافذة السلعة: إظهار/إخفاء الأقسام ── */
-const _GTAB_COLORS={secRotor:'#d4af37',secCash:'#0369a1',secKass:'#0d9488',secCashi:'#b45309',secCashiFee:'#7c3aed',secLiveKassi:'#ea580c'};
-window._toggleGoodsSec=(secId,btn)=>{
-    const sec=document.getElementById(secId); if(!sec)return;
-    const open=sec.style.display==='none';
-    sec.style.display=open?'':'none';
-    if(btn){
-        const c=_GTAB_COLORS[secId]||'#d4af37';
-        btn.style.background=open?c:'transparent';
-        btn.style.color=open?'#fff':c;
-    }
+const _GSECS=['secGoods','secRotor','secCash','secKass','secCashi','secCashiFee','secLiveKassi','secNote','goodsPhotoSec'];
+/* 🗂️ فلترات السلعة: قسم واحد ظاهر في كل مرة (الضغط على زر يُظهر جدوله) */
+window._toggleGoodsSec=(secId)=>{
+    if(!document.getElementById(secId))return;
+    _GSECS.forEach(id=>{const e=document.getElementById(id);if(e)e.style.display=(id===secId)?'':'none';});
+    document.querySelectorAll('#goodsTabs .gtab').forEach(b=>b.classList.toggle('on',b.getAttribute('data-sec')===secId));
+    if(secId==='secNote')setTimeout(()=>{const n=document.getElementById('goodsNote');if(n)n.focus();},50);
 };
-window._resetGoodsSecs=()=>{
-    ['secRotor','secCash','secKass','secCashi','secCashiFee','secLiveKassi'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none';});
-    document.querySelectorAll('.gtab').forEach(b=>{const sec=b.getAttribute('data-sec');const c=_GTAB_COLORS[sec]||'#d4af37';b.style.background='transparent';b.style.color=c;});
-};
+window._resetGoodsSecs=()=>{ window._toggleGoodsSec('secGoods'); };
 /* 🪪 بطاقة الزبون الاحترافية عند الضغط على اسمه في الدفتر */
 window.openGoodsFor=(name)=>{
     const kind=(window._custKind||{})[name]||'market';
@@ -2015,7 +2010,8 @@ window.openDollar=(t,prefillName)=>{
     _gc.style.borderColor=t==='buy'?'#16a34a':'#dc2626';
     /* 🔥 كاصي حي: يظهر عند البيع فقط (الزبون يعطيني خاماً) */
     const _lkTab=document.getElementById('tabLiveKassi');
-    if(_lkTab)_lkTab.style.display=(t==='sell')?'flex':'none';
+    if(_lkTab)_lkTab.classList.toggle('gt-hide',t!=='sell');
+    document.getElementById('dollarModal').classList.toggle('sell',t==='sell');
     const _lkW=document.getElementById('liveKassiW'); if(_lkW)_lkW.value='';
     const _gn=document.getElementById('goodsNote'); if(_gn)_gn.value='';
     document.getElementById('goodsRows').innerHTML='';{const _h=document.getElementById('goodsColHead');if(_h)_h.remove();}
@@ -2035,7 +2031,7 @@ window.openDollar=(t,prefillName)=>{
     if(_kb){_kb.innerHTML='';window._addKassRow();}
     ['cashiAmt','cashiRate'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
     const _ccl=document.getElementById('cashiLbl');
-    if(_ccl)_ccl.textContent=(t==='buy'?'دفعت كاصي بالدينار (منه)':'قبضت كاصي بالدينار (له)');
+    if(_ccl)_ccl.textContent=(t==='buy'?'دفعت كاصي بالصوارد':'قبضت كاصي بالصوارد');
     const _cfl=document.getElementById('cashiFeeLbl');
     if(_cfl)_cfl.textContent=(t==='buy'?'دفعت أجرة بالكاصي (منه)':'أجرة بالكاصي (له)');
     const _cfb=document.getElementById('cashiFeeRows');
@@ -2052,13 +2048,13 @@ function _addGoodsRow(vals){
     const box=document.getElementById('goodsRows');
     if(!box||box.children.length>=30)return;
     const div=document.createElement('div');
-    div.className='g-row';
-    div.style.cssText='display:flex;gap:.35rem;align-items:center';
+    div.className='g-row g-cols';
     div.innerHTML=`
         <select class="g-n" style="flex:1.4;margin:0;min-width:0">${_goodsOptions(vals&&vals.n?String(vals.n):'')}</select>
         <input type="text" inputmode="decimal" class="g-w" placeholder="الوزن" dir="ltr" style="flex:1;margin:0;min-width:0;text-align:center">
         <input type="text" inputmode="decimal" class="g-k" placeholder="العيار" dir="ltr" style="flex:.85;margin:0;min-width:0;text-align:center">
         <input type="text" inputmode="decimal" class="g-p" placeholder="الأجرة" dir="ltr" style="flex:1.1;margin:0;min-width:0;text-align:center">
+        <span class="g-eq"></span>
         <button type="button" class="g-del" style="width:26px;height:34px;flex-shrink:0;border:none;border-radius:8px;background:rgba(220,38,38,.1);color:#dc2626;font-size:.9rem;cursor:pointer;padding:0" title="حذف السطر">✕</button>`;
     div.querySelector('select.g-n').addEventListener('change',function(){_handleGoodsSelect(this);_gRowsChanged();});
     div.querySelectorAll('input').forEach(inp=>{
@@ -2084,6 +2080,8 @@ function _gRowsChanged(){
     const last=box.lastElementChild;
     /* إضافة تلقائية: بمجرد الكتابة في السطر الأخير يظهر سطر جديد */
     if(last&&(_rowVal(last,'.g-n')||_rowVal(last,'.g-w')||_rowVal(last,'.g-k')||_rowVal(last,'.g-p')))_addGoodsRow();
+    box.querySelectorAll('.g-row').forEach(row=>{const w=_rowNum(row,'.g-w'),k=_rowNum(row,'.g-k'),e=row.querySelector('.g-eq');
+        if(e)e.textContent=(w>0&&k>0)?fmt(w*k/705,2):'';});
     _updGoodsTotal();
 }
 function _readGoodsRows(loose){
@@ -2108,13 +2106,12 @@ window._addCashiFeeRow=(vals)=>{
     const box=document.getElementById('cashiFeeRows');
     if(!box||box.children.length>=20)return;
     const div=document.createElement('div');
-    div.className='cf-row';
-    div.style.cssText='display:flex;gap:.35rem;align-items:center';
+    div.className='cf-row cf-cols';
     div.innerHTML=`
         <input type="text" inputmode="decimal" class="cf-w" placeholder="⚖️ الوزن" dir="ltr" style="flex:1;margin:0;min-width:0;text-align:right">
         <input type="text" inputmode="decimal" class="cf-k" placeholder="🏷️ العيار" dir="ltr" style="flex:.9;margin:0;min-width:0;text-align:right">
         <input type="text" inputmode="decimal" class="cf-p" placeholder="💰 السعر/غ" dir="ltr" style="flex:1;margin:0;min-width:0;text-align:right">
-        <span class="cf-eq" style="flex:1;min-width:0;font-size:.68rem;font-weight:800;color:#7c3aed;align-self:center;text-align:left" dir="ltr"></span>`;
+        <span class="cf-eq"></span>`;
     div.querySelectorAll('input').forEach(inp=>inp.addEventListener('input',()=>{liveNum(inp);_cashiFeeChanged();}));
     if(vals){div.querySelector('.cf-w').value=vals.w||'';div.querySelector('.cf-k').value=vals.k||'';div.querySelector('.cf-p').value=vals.p||'';}
     box.appendChild(div);
@@ -2123,7 +2120,7 @@ function _cashiFeeChanged(){
     const box=document.getElementById('cashiFeeRows'); if(!box)return;
     box.querySelectorAll('.cf-row').forEach(row=>{
         const w=_rowNum(row,'.cf-w'),k=_rowNum(row,'.cf-k'),p=_rowNum(row,'.cf-p');
-        row.querySelector('.cf-eq').textContent=(w>0&&k>0&&p>0)?('= '+fmt(Math.round(w*k/705*p),0)+' دج'):'';
+        row.querySelector('.cf-eq').innerHTML=(w>0&&k>0&&p>0)?('<bdi dir="ltr">'+fmt(Math.round(w*k/705*p),0)+'</bdi> دج'):'';
     });
     const last=box.lastElementChild;
     if(last&&(_rowVal(last,'.cf-w')||_rowVal(last,'.cf-k')||_rowVal(last,'.cf-p')))window._addCashiFeeRow();
@@ -2142,12 +2139,11 @@ window._addKassRow=(vals)=>{
     const box=document.getElementById('kassRows');
     if(!box||box.children.length>=20)return;
     const div=document.createElement('div');
-    div.className='ks-row';
-    div.style.cssText='display:flex;gap:.35rem';
+    div.className='ks-row ks-cols';
     div.innerHTML=`
         <input type="text" inputmode="decimal" class="ks-w" placeholder="⚖️ الوزن" dir="ltr" style="flex:1;margin:0;min-width:0;text-align:right">
         <input type="text" inputmode="decimal" class="ks-k" placeholder="🏷️ العيار" dir="ltr" style="flex:1;margin:0;min-width:0;text-align:right">
-        <span class="ks-eq" style="flex:1;min-width:0;font-size:.72rem;font-weight:800;color:#0d9488;align-self:center;text-align:left" dir="ltr"></span>`;
+        <span class="ks-eq"></span>`;
     div.querySelectorAll('input').forEach(inp=>inp.addEventListener('input',()=>{liveNum(inp);_kassChanged();}));
     if(vals){div.querySelector('.ks-w').value=vals.w||'';div.querySelector('.ks-k').value=vals.k||'';}
     box.appendChild(div);
@@ -2157,7 +2153,7 @@ function _kassChanged(){
     /* مكافئ كل سطر يظهر بجانبه فوراً */
     box.querySelectorAll('.ks-row').forEach(row=>{
         const w=_rowNum(row,'.ks-w'),k=_rowNum(row,'.ks-k');
-        row.querySelector('.ks-eq').textContent=(w>0&&k>0)?('= '+fmt(Math.round(w*k/705*1000)/1000,2)+' غ 705'):'';
+        row.querySelector('.ks-eq').innerHTML=(w>0&&k>0)?('<bdi dir="ltr">'+fmt(Math.round(w*k/705*1000)/1000,2)+'</bdi> غ'):'';
     });
     const last=box.lastElementChild;
     if(last&&(_rowVal(last,'.ks-w')||_rowVal(last,'.ks-k')))window._addKassRow();
@@ -2196,25 +2192,52 @@ function _updGoodsTotal(){
     const cashiCash=_readCashiCash();
     const cashiFee=_readCashiFee();
     const _ce=document.getElementById('cashiEq');
-    if(_ce)_ce.textContent=cashiCash?('= '+fmt(cashiCash.eq,2)+' غ (705)'):'';
-    /* 🎯 اعرض فقط ما فيه قيمة — لا أجزاء صفرية مربكة */
-    const parts=[];
-    if(w>0.001||eq>0.001)parts.push(`سلعة ${fmt(w,2)} غ (مكافئ 705: ${fmt(eq,2)} غ)${fee>0?` · أجرة ${fmt(fee,0)} دج`:''}`);
-    if(rot)parts.push(`روتور −${fmt(rot.eq,2)} غ${rot.fv>0?` · −${fmt(rot.fv,0)} دج`:''}`);
-    if(kass.eq>0)parts.push(`${isBuyNow?'دفع':'أخذ'} لاكاص ${fmt(kass.eq,2)} غ (705)`);
-    if(cash>0)parts.push(`${isBuyNow?'أخذ':'دفع'} دينار ${fmt(cash,0)} دج`);
-    if(cashiCash&&cashiCash.amt>0)parts.push(`كاصي ${fmt(cashiCash.amt,0)} دج (${fmt(cashiCash.eq,2)} غ 705)`);
-    if(cashiFee&&cashiFee.din>0)parts.push(`أجرة كاصي ${fmt(cashiFee.din,0)} دج`);
-    /* الصافي الذهبي فقط إن كان فيه ذهب فعلي */
-    const netEq=eq-(rot?rot.eq:0)-kass.eq;
-    let txt;
-    if(!parts.length){
-        txt='لم تُدخل شيئاً بعد';
-    }else{
-        txt=parts.join(' · ');
-        if(Math.abs(netEq)>0.001&&(rot||kass.eq>0))txt+=` = صافي الذهب: ${fmt(netEq,2)} غ (705)`;
-    }
-    el.textContent=txt;
+    if(_ce)_ce.innerHTML=cashiCash?('<bdi dir="ltr">'+fmt(cashiCash.eq,2)+'</bdi> غ'):'';
+    const lkW=(!isBuyNow&&document.getElementById('liveKassiW'))?readNum('liveKassiW'):0;
+    /* خانة المكافئ في كل سطر سلعة */
+    document.querySelectorAll('#goodsRows .g-row').forEach(row=>{const rw=_rowNum(row,'.g-w'),rk=_rowNum(row,'.g-k'),e=row.querySelector('.g-eq');
+        if(e)e.textContent=(rw>0&&rk>0)?fmt(rw*rk/705,2):'';});
+    /* تذييلات الجداول */
+    const _st=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+    const _sh=(id,v,u)=>{const e=document.getElementById(id);if(e)e.innerHTML=v>0?'<bdi dir="ltr">'+fmt(v,u==='دج'?0:2)+'</bdi> '+u:'—';};
+    _sh('gfW',w,'غ'); _sh('gfEq',eq,'غ'); _sh('kfEq',kass.eq,'غ'); _sh('cfEq',cashiFee.eq,'غ'); _sh('cfDin',cashiFee.din,'دج');
+    /* علامات الفلترات: عدد/✓ لكل قسم فيه بيانات */
+    const _note=(document.getElementById('goodsNote')||{}).value||'';
+    const _bd={secGoods:items.length||'',secRotor:rot?'✓':'',secCash:cash>0?'✓':'',secKass:kass.items.length||'',
+        secCashi:cashiCash?'✓':'',secCashiFee:cashiFee.items.length||'',secLiveKassi:lkW>0?'✓':'',secNote:_note.trim()?'✓':'',goodsPhotoSec:window._stagedGoodsImg?'📷':''};
+    Object.keys(_bd).forEach(k=>{const b=document.getElementById('gtb-'+k);if(b){b.textContent=_bd[k];b.classList.toggle('has',!!_bd[k]);}});
+    /* رصيد الزبون الحالي */
+    const cust=((document.getElementById('goodsCustomer')||{}).value||'').trim();
+    const _bi=(t)=>`<bdi dir="ltr">${t}</bdi>`;
+    const _bal=(v,isDin)=>Math.abs(v)<0.001?'':`<b style="color:${v>0?'#16a34a':'#dc2626'}">${v>0?'نسالو':'يسالي'} ${isDin?_bi(fmt(Math.abs(v),0))+' دج':_bi(fmt(Math.abs(v),2))+' غ'}</b>`;
+    let bG=0,bD=0;
+    if(cust&&typeof getCustBal==='function'){bG=getCustBal(cust,'دولار')||0;bD=getCustBal(cust,'دينار')||0;}
+    const cb=document.getElementById('goodsCustBal');
+    if(cb){ if(!cust)cb.innerHTML='';
+        else{const parts=[_bal(bG,false),_bal(bD,true)].filter(Boolean);
+            cb.innerHTML='رصيدو ضرك: '+(parts.length?parts.join(' · '):'<b style="color:#16a34a">صافي ✓</b>');} }
+    /* 🧾 الملخص — نفس حساب الحفظ: الشراء يُنقص دين الزبون (يسالي) والبيع يزيده (نسالو) */
+    const rows=[];
+    const g=(v)=>_bi(fmt(v,2))+' غ', dz=(v)=>_bi(fmt(v,0))+' دج';
+    if(eq>0.001||fee>0)rows.push(['🛍️ السلعة',eq>0.001?g(eq):'',fee>0?dz(fee):'']);
+    if(rot)rows.push(['🔄 روتور',g(-rot.eq),rot.fv>0?dz(-rot.fv):'']);
+    if(kass.eq>0)rows.push([`⚱️ لاكاص (${isBuyNow?'دفعت':'أخذت'})`,g(-kass.eq),'']);
+    if(cash>0)rows.push([`💵 أجرة (${isBuyNow?'دفعت':'أخذت'} دينار)`,'',dz(-cash)]);
+    if(cashiCash&&cashiCash.amt>0)rows.push(['💴 كاصي بالصوارد',g(-cashiCash.eq),'']);
+    if(cashiFee&&cashiFee.din>0)rows.push(['🤲 اجرة بالكاصي','',dz(-cashiFee.din)]);
+    if(lkW>0)rows.push(['🔥 كاصي حي',g(-lkW)+' (مؤقت)','']);
+    if(!rows.length){ el.innerHTML='<div class="gs-empty">لم تُدخل شيئاً بعد</div>'; return; }
+    const remG=eq-(rot?rot.eq:0)-kass.eq-(cashiCash?cashiCash.eq:0)-lkW;
+    const remD=fee-(rot?rot.fv:0)-cash-(cashiFee?cashiFee.din:0);
+    const sg=isBuyNow?-1:1;
+    const aG=bG+sg*remG, aD=bD+sg*remD;
+    const _rem=(v,isDin)=>Math.abs(v)<0.001?'0':(isDin?dz(v):g(v));
+    const _aft=(v,isDin)=>Math.abs(v)<0.001?'<span style="color:#16a34a">صافي</span>':_bal(v,isDin);
+    el.innerHTML=`<div class="gs-t">🧾 الملخص</div><table>
+        ${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}
+        <tr class="gs-r"><td>الباقي</td><td>${_rem(remG,false)}</td><td>${_rem(remD,true)}</td></tr>
+        ${cust?`<tr class="gs-a"><td>${cust} بعد الحفظ</td><td>${_aft(aG,false)}</td><td>${_aft(aD,true)}</td></tr>`:''}
+    </table>`;
 }
 window.saveDollar=()=>{
     const cust=document.getElementById('goodsCustomer').value.trim();
@@ -2849,12 +2872,8 @@ window.editDoll=(id)=>{
         if(cb){cb.innerHTML='';d.cashiFee.items.forEach(it=>window._addCashiFeeRow({w:it.w,k:it.k,p:it.p}));window._addCashiFeeRow();_cashiFeeChanged();}
     }
     /* افتح الأقسام التي تحتوي بيانات */
-    const _openIf=(cond,sec)=>{if(cond){const e=document.getElementById(sec);if(e&&e.style.display==='none'){const btn=document.querySelector(`.gtab[data-sec="${sec}"]`);_toggleGoodsSec(sec,btn);}}};
-    _openIf(_rot,'secRotor');
-    _openIf(d.cash,'secCash');
-    _openIf(d.kass&&d.kass.items&&d.kass.items.length,'secKass');
-    _openIf(d.cashiCash,'secCashi');
-    _openIf(d.cashiFee&&d.cashiFee.items&&d.cashiFee.items.length,'secCashiFee');
+    /* الفلترات تُظهر بعلامة كل قسم فيه بيانات — نفتح جدول السلعة */
+    window._toggleGoodsSec('secGoods');
     _updGoodsTotal();
     _addGoodsRow(); /* سطر فارغ للإضافة */
     _updGoodsTotal();

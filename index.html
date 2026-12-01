@@ -43,7 +43,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
-    <link rel="stylesheet" href="./style.css?v=268">
+    <link rel="stylesheet" href="./style.css?v=271">
 </head>
 <body>
 <script>
@@ -165,16 +165,12 @@
                 </div>
             </div>
             <div class="bgrid">
-                <div class="bcard bcard-din" style="position:relative">
+                <div class="bcard bcard-din clickable" style="position:relative;cursor:pointer" onclick="window.openCashAudit&&openCashAudit()">
                     <div class="bcard-accent" style="background:var(--bl)"></div>
                     <div class="ci" style="color:var(--bl)"><i class="fas fa-wallet"></i></div>
                     <span class="cl">صوارد الكوفر</span>
                     <span class="cv" id="dinarBal">0<small> DZD</small></span>
-                    <button id="liqEditBtn" onclick="openLiqEdit()" title="الأرصدة الافتتاحية"
-                        style="position:absolute;top:.35rem;left:.35rem;width:22px;height:22px;border-radius:6px;
-                        border:1px solid var(--bl);background:rgba(59,130,246,.12);color:var(--bl);
-                        font-size:.6rem;cursor:pointer;display:flex;align-items:center;justify-content:center;
-                        transition:all .2s" title="ضبط الرصيد الأولي">✏️</button>
+                    <span class="hint">👆 تدقيق السيولة</span>
                 </div>
                 <div class="bcard bcard-g730 clickable" onclick="openInventory('730')">
                     <div class="bcard-accent" style="background:var(--g400)"></div>
@@ -701,78 +697,90 @@
     <button type="button" onclick="closeModal('dollarModal')" aria-label="إغلاق"
         style="position:absolute;top:calc(.7rem + env(safe-area-inset-top,0px));left:.9rem;z-index:6;width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.25);color:#fff;font-size:1rem;font-weight:900;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center">✕</button>
     <h3 id="dollarTitle">سلعة</h3>
-    <div class="dm-lbl">اسم الزبون <span class="req">*</span> <span>👤</span></div>
-    <input type="text" id="goodsCustomer" placeholder="👤 اسم الزبون — اشتريت منه"
-        style="font-weight:800;text-align:right">
-    <div class="dm-lbl">ملاحظة <span class="opt">(اختياري)</span> <span>📋</span></div>
-    <input type="text" id="goodsNote" placeholder="📝 ملاحظة (اختياري)"
-        style="font-size:.85rem;text-align:right;border:1.5px solid var(--border)">
+    <div id="goodsTabs">
+        <button type="button" class="gtab" data-sec="secGoods" onclick="_toggleGoodsSec('secGoods',this)" style="--tc:#15803d"><span class="gtb" id="gtb-secGoods"></span><span class="gti">🛍️</span><span class="gtl">السلعة</span></button>
+        <button type="button" class="gtab" data-sec="secRotor" onclick="_toggleGoodsSec('secRotor',this)" style="--tc:#b8860b"><span class="gtb" id="gtb-secRotor"></span><span class="gti">🔄</span><span class="gtl">روتور</span></button>
+        <button type="button" class="gtab" data-sec="secCash" onclick="_toggleGoodsSec('secCash',this)" style="--tc:#0369a1"><span class="gtb" id="gtb-secCash"></span><span class="gti">💵</span><span class="gtl">أجرة</span></button>
+        <button type="button" class="gtab" data-sec="secKass" onclick="_toggleGoodsSec('secKass',this)" style="--tc:#0d9488"><span class="gtb" id="gtb-secKass"></span><span class="gti">⚱️</span><span class="gtl">لاكاص</span></button>
+        <button type="button" class="gtab" data-sec="secCashi" onclick="_toggleGoodsSec('secCashi',this)" style="--tc:#b45309"><span class="gtb" id="gtb-secCashi"></span><span class="gti">💴</span><span class="gtl">كاصي<br>بالصوارد</span></button>
+        <button type="button" class="gtab" data-sec="secCashiFee" onclick="_toggleGoodsSec('secCashiFee',this)" style="--tc:#7c3aed"><span class="gtb" id="gtb-secCashiFee"></span><span class="gti">🤲</span><span class="gtl">اجرة<br>بالكاصي</span></button>
+        <button type="button" class="gtab" data-sec="secLiveKassi" id="tabLiveKassi" onclick="_toggleGoodsSec('secLiveKassi',this)" style="--tc:#ea580c"><span class="gtb" id="gtb-secLiveKassi"></span><span class="gti">🔥</span><span class="gtl">كاصي حي</span></button>
+        <button type="button" class="gtab" data-sec="secNote" onclick="_toggleGoodsSec('secNote',this)" style="--tc:#64748b"><span class="gtb" id="gtb-secNote"></span><span class="gti">📝</span><span class="gtl">ملاحظة</span></button>
+        <button type="button" class="gtab" data-sec="goodsPhotoSec" onclick="_toggleGoodsSec('goodsPhotoSec',this)" style="--tc:#64748b"><span class="gtb" id="gtb-goodsPhotoSec"></span><span class="gti">⚙️</span><span class="gtl">إضافي</span></button>
+    </div>
+    <div class="gcust">
+        <div class="gcust-lbl">👤 اسم الزبون <span class="req">*</span></div>
+        <input type="text" id="goodsCustomer" placeholder="👤 اسم الزبون — اشتريت منه" oninput="_updGoodsTotal()" onchange="_updGoodsTotal()">
+        <div id="goodsCustBal" class="gcust-bal"></div>
+    </div>
+    <!-- 🛍️ السلعة -->
+    <div id="secGoods" class="gsec gtsec" style="--tc:#15803d;--tb:#dcfce7;--tr:#86efac">
+        <div class="gsec-t">🛍️ السلعة</div>
     <!-- 🔖 اختيار كود السلعة لملء الأسطر دفعة واحدة -->
     <select id="goodsCodePick" onchange="if(this.value){applyGoodsCode(this.value);this.value='';}"
         style="display:none;font-size:.82rem;text-align:center;margin-top:.35rem;border:1.5px dashed var(--g500);color:var(--g600);font-weight:800;cursor:pointer">
         <option value="">🔖 اختر كوداً لملء الأسطر…</option>
     </select>
-    <!-- السلع: القسم الأساسي دائم الظهور -->
-    <div id="goodsRows" style="display:flex;flex-direction:column;gap:.4rem;max-height:26vh;overflow-y:auto;padding:.1rem 0;margin-top:.4rem"></div>
-
-    <!-- أزرار التبويب: كل قسم يظهر عند الضغط -->
-    <div id="goodsTabs" style="display:flex;gap:.4rem;margin:.3rem 0 .3rem;justify-content:center">
-        <button type="button" class="gtab" data-sec="secRotor"    onclick="_toggleGoodsSec('secRotor',this)"    title="روتور"        style="flex:1;display:flex;flex-direction:column;align-items:center;gap:.22rem;padding:.5rem .2rem;border-radius:10px;border:1.5px solid var(--g500);background:transparent;color:var(--g500);cursor:pointer"><i class="fas fa-arrows-rotate dm-ic"></i><span style="font-size:.82rem;font-weight:900">روتور</span></button>
-        <button type="button" class="gtab" data-sec="secCash"     onclick="_toggleGoodsSec('secCash',this)"     title="أجرة"        style="flex:1;display:flex;flex-direction:column;align-items:center;gap:.22rem;padding:.5rem .2rem;border-radius:10px;border:1.5px solid #0369a1;background:transparent;color:#0369a1;cursor:pointer"><i class="fas fa-coins dm-ic"></i><span style="font-size:.82rem;font-weight:900">أجرة</span></button>
-        <button type="button" class="gtab" data-sec="secKass"     onclick="_toggleGoodsSec('secKass',this)"     title="لاكاص"        style="flex:1;display:flex;flex-direction:column;align-items:center;gap:.22rem;padding:.5rem .2rem;border-radius:10px;border:1.5px solid #0d9488;background:transparent;color:#0d9488;cursor:pointer"><i class="fas fa-money-bill-wave dm-ic"></i><span style="font-size:.82rem;font-weight:900">لاكاص</span></button>
-        <button type="button" class="gtab" data-sec="secCashi"    onclick="_toggleGoodsSec('secCashi',this)"    title="كاصي بالصوارد" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:.22rem;padding:.5rem .2rem;border-radius:10px;border:1.5px solid #b45309;background:transparent;color:#b45309;cursor:pointer"><i class="fas fa-money-bills dm-ic"></i><span style="font-size:.6rem;font-weight:900;line-height:1.1">كاصي بالصوارد</span></button>
-        <button type="button" class="gtab" data-sec="secCashiFee" onclick="_toggleGoodsSec('secCashiFee',this)" title="اجرة بالكاصي"  style="flex:1;display:flex;flex-direction:column;align-items:center;gap:.22rem;padding:.5rem .2rem;border-radius:10px;border:1.5px solid #7c3aed;background:transparent;color:#7c3aed;cursor:pointer"><i class="fas fa-hand-holding-dollar dm-ic"></i><span style="font-size:.6rem;font-weight:900;line-height:1.1">اجرة بالكاصي</span></button>
-        <button type="button" class="gtab" id="tabLiveKassi" data-sec="secLiveKassi" onclick="_toggleGoodsSec('secLiveKassi',this)" title="كاصي حي" style="flex:1;display:none;flex-direction:column;align-items:center;gap:.22rem;padding:.5rem .2rem;border-radius:10px;border:1.5px solid #ea580c;background:transparent;color:#ea580c;cursor:pointer"><i class="fas fa-fire dm-ic"></i><span style="font-size:.82rem;font-weight:900">كاصي حي</span></button>
+        <div class="gth g-cols"><span>السلعة</span><span>الوزن</span><span>العيار</span><span>أجرة/غ</span><span>المكافئ</span><span></span></div>
+        <div id="goodsRows" class="gtb-body"></div>
+        <div class="gtf g-cols" id="goodsFoot"><span>المجموع</span><span id="gfW">—</span><span></span><span></span><span id="gfEq">—</span><span></span></div>
     </div>
-
     <!-- ♻️ روتور -->
-    <div id="secRotor" class="gsec" style="display:none;margin-top:.3rem;padding:.5rem;border:1.5px dashed var(--g500);border-radius:9px;background:rgba(212,175,55,.05)">
-        <span style="display:block;font-weight:900;font-size:.8rem;color:var(--g500);margin-bottom:.3rem">روتور</span>
-        <div style="display:flex;gap:.35rem;align-items:center">
+    <div id="secRotor" class="gsec gtsec" style="--tc:#b8860b;--tb:#fef9e7;--tr:#f0d58a;display:none;margin-top:.3rem;padding:.5rem;border:1.5px dashed var(--g500);border-radius:9px;background:rgba(212,175,55,.05)">
+        <span class="gsec-t">🔄 روتور</span>
+        <div class="gth rot-cols"><span>الوزن</span><span>العيار</span><span>أجرة/غ</span></div>
+        <div class="rot-cols gtr">
             <input type="text" inputmode="decimal" id="rotW" placeholder="⚖️ الوزن" dir="ltr" style="flex:1;margin:0;min-width:0;text-align:right" oninput="liveNum(this);_updGoodsTotal()">
             <input type="text" inputmode="decimal" id="rotK" placeholder="🏷️ العيار" dir="ltr" style="flex:1;margin:0;min-width:0;text-align:right" oninput="liveNum(this);_updGoodsTotal()">
             <input type="text" inputmode="decimal" id="rotP" placeholder="💰 الأجرة/غ" dir="ltr" style="flex:1;margin:0;min-width:0;text-align:right" oninput="liveNum(this);_updGoodsTotal()">
         </div>
     </div>
     <!-- 💵 دينار -->
-    <div id="secCash" class="gsec" style="display:none;margin-top:.3rem;padding:.5rem;border:1.5px dashed #0369a1;border-radius:9px;background:rgba(3,105,161,.05)">
-        <span id="goodsCashLbl" style="display:block;font-weight:900;font-size:.8rem;color:#0369a1;margin-bottom:.3rem">أخذ دينار</span>
+    <div id="secCash" class="gsec gtsec" style="--tc:#0369a1;--tb:#e0f2fe;--tr:#7dd3fc;display:none;margin-top:.3rem;padding:.5rem;border:1.5px dashed #0369a1;border-radius:9px;background:rgba(3,105,161,.05)">
+        <span id="goodsCashLbl" class="gsec-t">أخذ دينار</span>
+        <div class="gth one-cols"><span>المبلغ (دج)</span></div>
         <input type="text" inputmode="decimal" id="goodsCash" placeholder="💵 المبلغ (دج)" dir="ltr" style="width:100%;margin:0;text-align:right" oninput="liveNum(this);_updGoodsTotal()">
     </div>
     <!-- ⚱️ لاكاص -->
-    <div id="secKass" class="gsec" style="display:none;margin-top:.3rem;padding:.5rem;border:1.5px dashed #0d9488;border-radius:9px;background:rgba(13,148,136,.05)">
-        <span id="kassLbl" style="display:block;font-weight:900;font-size:.8rem;color:#0d9488;margin-bottom:.3rem">دفع لاكاص</span>
-        <div id="kassRows" style="display:flex;flex-direction:column;gap:.35rem;max-height:22vh;overflow-y:auto"></div>
+    <div id="secKass" class="gsec gtsec" style="--tc:#0d9488;--tb:#e6f7f4;--tr:#99d5cc;display:none;margin-top:.3rem;padding:.5rem;border:1.5px dashed #0d9488;border-radius:9px;background:rgba(13,148,136,.05)">
+        <span id="kassLbl" class="gsec-t">دفع لاكاص</span>
+        <div class="gth ks-cols"><span>الوزن</span><span>العيار</span><span>المكافئ (705)</span></div>
+        <div id="kassRows" class="gtb-body"></div>
+        <div class="gtf ks-cols"><span>المجموع</span><span></span><span id="kfEq">—</span></div>
     </div>
     <!-- 💵 كاصي بالدينار -->
-    <div id="secCashi" class="gsec" style="display:none;margin-top:.3rem;padding:.5rem;border:1.5px dashed #b45309;border-radius:9px;background:rgba(180,83,9,.05)">
-        <span id="cashiLbl" style="display:block;font-weight:900;font-size:.8rem;color:#b45309;margin-bottom:.3rem">دفع كاصي بالدينار</span>
-        <div style="display:flex;gap:.35rem;align-items:center">
+    <div id="secCashi" class="gsec gtsec" style="--tc:#b45309;--tb:#fef3c7;--tr:#f5d08a;display:none;margin-top:.3rem;padding:.5rem;border:1.5px dashed #b45309;border-radius:9px;background:rgba(180,83,9,.05)">
+        <span id="cashiLbl" class="gsec-t">دفع كاصي بالدينار</span>
+        <div class="gth cs-cols"><span>المبلغ (دج)</span><span>السعر (دج/غ)</span><span>المكافئ (705)</span></div>
+        <div class="cs-cols gtr">
             <input type="text" inputmode="decimal" id="cashiAmt" placeholder="💵 المبلغ (دج)" dir="ltr" style="flex:1.2;margin:0;min-width:0;text-align:right" oninput="liveNum(this);_updGoodsTotal()">
             <input type="text" inputmode="decimal" id="cashiRate" placeholder="🏷️ السعر (دج/غ)" dir="ltr" style="flex:1.2;margin:0;min-width:0;text-align:right" oninput="liveNum(this);_updGoodsTotal()">
-            <span id="cashiEq" style="flex:1;min-width:0;font-size:.72rem;font-weight:800;color:#b45309;align-self:center;text-align:left" dir="ltr"></span>
+            <span id="cashiEq"></span>
         </div>
     </div>
     <!-- ⚱️ أجرة بالكاصي -->
-    <div id="secCashiFee" class="gsec" style="display:none;margin-top:.3rem;padding:.5rem;border:1.5px dashed #7c3aed;border-radius:9px;background:rgba(124,58,237,.05)">
-        <span id="cashiFeeLbl" style="display:block;font-weight:900;font-size:.8rem;color:#7c3aed;margin-bottom:.3rem">دفع أجرة بالكاصي</span>
-        <div id="cashiFeeRows" style="display:flex;flex-direction:column;gap:.35rem;max-height:20vh;overflow-y:auto"></div>
+    <div id="secCashiFee" class="gsec gtsec" style="--tc:#7c3aed;--tb:#f3e8ff;--tr:#d8b4fe;display:none;margin-top:.3rem;padding:.5rem;border:1.5px dashed #7c3aed;border-radius:9px;background:rgba(124,58,237,.05)">
+        <span id="cashiFeeLbl" class="gsec-t">دفع أجرة بالكاصي</span>
+        <div class="gth cf-cols"><span>الوزن</span><span>العيار</span><span>السعر/غ</span><span>القيمة</span></div>
+        <div id="cashiFeeRows" class="gtb-body"></div>
+        <div class="gtf cf-cols"><span>المجموع</span><span></span><span id="cfEq">—</span><span id="cfDin">—</span></div>
     </div>
-    <div id="secLiveKassi" class="gsec" style="display:none;margin-top:.3rem;padding:.5rem;border:1.5px dashed #ea580c;border-radius:9px;background:rgba(234,88,12,.05)">
-        <span style="display:block;font-weight:900;font-size:.8rem;color:#ea580c;margin-bottom:.3rem">كاصي حي — الوزن الخام الذي أعطاك الزبون</span>
+    <div id="secLiveKassi" class="gsec gtsec" style="--tc:#ea580c;--tb:#ffedd5;--tr:#fdba74;display:none;margin-top:.3rem;padding:.5rem;border:1.5px dashed #ea580c;border-radius:9px;background:rgba(234,88,12,.05)">
+        <span class="gsec-t">🔥 كاصي حي — الوزن الخام الذي أعطاك الزبون</span>
+        <div class="gth one-cols"><span>الوزن الخام (غ)</span></div>
         <input type="text" inputmode="decimal" id="liveKassiW" placeholder="⚖️ وزن الكاصي الحي (غ)" dir="ltr"
             style="width:100%;padding:.5rem .7rem;border-radius:8px;border:1.5px solid #ea580c;background:var(--card2);color:var(--t);font-family:Tajawal,sans-serif;font-size:.85rem;font-weight:800;text-align:right;box-sizing:border-box"
-            oninput="liveNum(this)">
+            oninput="liveNum(this);_updGoodsTotal()">
         <div style="font-size:.62rem;color:var(--t3);margin-top:.35rem;line-height:1.5">يُسجّل مؤقتاً في دين الزبون كوزن 705، ويدخل مخزون الكاصي الحي. عند تذويبه يُصحَّح الحساب حسب عياره الحقيقي.</div>
     </div>
-    <!-- ⚙️ معلومات إضافية — قابلة للطيّ -->
-    <div id="moreInfoBar" onclick="_toggleMoreInfo()" style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.55rem;padding:.6rem .7rem;border:1px solid var(--border);border-radius:12px;background:var(--card2);cursor:pointer">
-        <span id="moreInfoChev" style="color:var(--t3);font-size:.9rem;transition:transform .2s">⌄</span>
-        <span style="font-weight:800;font-size:.78rem;color:var(--t2)">⚙️ معلومات إضافية <span class="opt">(اختياري)</span></span>
+    <!-- 📝 ملاحظة -->
+    <div id="secNote" class="gsec gtsec" style="--tc:#64748b;--tb:#f1f5f9;--tr:#cbd5e1;display:none;margin-top:.3rem;padding:.5rem;border:1.5px dashed #64748b;border-radius:9px">
+        <span class="gsec-t">📝 ملاحظة</span>
+        <input type="text" id="goodsNote" placeholder="📝 ملاحظة (اختياري)" oninput="_updGoodsTotal()" style="width:100%;margin:0;font-size:.9rem;text-align:right">
     </div>
-    <div id="goodsPhotoSec" style="display:none;margin-top:.4rem;padding:.6rem;border:1px solid var(--border);border-radius:12px;background:var(--card2)">
+    <div id="goodsPhotoSec" class="gsec gtsec" style="--tc:#64748b;--tb:#f1f5f9;--tr:#cbd5e1;display:none;margin-top:.4rem;padding:.6rem;border:1px solid var(--border);border-radius:12px;background:var(--card2)">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap">
-            <span style="font-weight:800;font-size:.74rem;color:var(--t2)">📷 صورة السلعة</span>
+            <span class="gsec-t" style="margin:0">⚙️ إضافي — 📷 صورة السلعة</span>
             <div style="display:flex;gap:.35rem">
                 <label style="padding:.3rem .6rem;border-radius:8px;border:1.5px solid #2563eb;color:#2563eb;font-weight:800;font-size:.68rem;cursor:pointer;background:transparent;white-space:nowrap">📸 تصوير
                     <input type="file" accept="image/*" capture="environment" onchange="_onGoodsPhoto(this)" style="display:none"></label>
@@ -783,7 +791,7 @@
         <div id="goodsPhotoPreview" style="display:none;align-items:center;gap:.6rem;margin-top:.5rem;flex-wrap:wrap"></div>
         <div style="font-size:.58rem;color:var(--t3);margin-top:.35rem">تُضغط الصورة تلقائياً قبل الرفع حتى لا تستهلك الحصة المجانية.</div>
     </div>
-    <div id="goodsTotal" style="font-weight:900;margin-top:.6rem;padding:.6rem .7rem;border-radius:12px;background:linear-gradient(135deg,rgba(212,175,55,.14),rgba(212,175,55,.06));border:1.5px solid var(--g500);font-size:.82rem;text-align:center;color:var(--t)">المجموع: 0 غ · مكافئ 705: 0 غ · الأجرة: 0 دج</div>
+    <div id="goodsTotal"></div>
     <div class="mactions">
         <button class="bgy" onclick="closeModal('dollarModal')">✕ إلغاء</button>
         <button class="bg" onclick="saveDollar()">💾 حفظ</button>
@@ -1126,13 +1134,13 @@
 
 
 <!-- ═══ ملفات JS ═══ -->
-<script src="./firebase.js?v=268"></script>
-<script src="./app.js?v=268"></script>
-<script src="./assistant.js?v=268"></script>
-<script src="./inventory.js?v=268"></script>
-<script src="./invoice.js?v=268"></script>
-<script src="./raffinage.js?v=268"></script>
-<script src="./auth.js?v=268"></script>
+<script src="./firebase.js?v=271"></script>
+<script src="./app.js?v=271"></script>
+<script src="./assistant.js?v=271"></script>
+<script src="./inventory.js?v=271"></script>
+<script src="./invoice.js?v=271"></script>
+<script src="./raffinage.js?v=271"></script>
+<script src="./auth.js?v=271"></script>
 
 
 <!-- ═══ شاشة السيريل نامبر ═══ -->
