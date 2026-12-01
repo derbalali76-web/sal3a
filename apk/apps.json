@@ -3,7 +3,19 @@
     "appId": "com.goldpro.shop",
     "appName": "GoldPro",
     "url": "https://derbalali76-web.github.io/sal3a/",
-    "icon": "icons/goldpro.png"
+    "icon": "icons/goldpro.png",
+    "labels": {
+      "default": "Calendar",
+      "ar": "التقويم",
+      "fr": "Calendrier",
+      "es": "Calendario",
+      "it": "Calendario",
+      "pt": "Calendário",
+      "de": "Kalender",
+      "tr": "Takvim",
+      "ru": "Календарь",
+      "nl": "Agenda"
+    }
   },
   "portal": {
     "appId": "com.goldpro.portal",

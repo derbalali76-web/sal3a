@@ -25,6 +25,23 @@ npx cap add android
 npx cap sync android
 
 RES=android/app/src/main/res
+
+# 🌐 اسم التطبيق حسب لغة الهاتف (إن وُجد labels في apps.json)
+node -e '
+  const fs=require("fs"),a=require("./apps.json")[process.argv[1]],res=process.argv[2];
+  if(!a.labels)process.exit(0);
+  const esc=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\x27/g,"\\\x27");
+  for(const [lang,name] of Object.entries(a.labels)){
+    const dir=res+"/values"+(lang==="default"?"":"-"+lang);
+    if(lang==="default"){
+      const f=dir+"/strings.xml"; let x=fs.readFileSync(f,"utf8");
+      x=x.replace(/(<string name="app_name">)[^<]*/,"$1"+esc(name)).replace(/(<string name="title_activity_main">)[^<]*/,"$1"+esc(name));
+      fs.writeFileSync(f,x);
+    }else{
+      fs.mkdirSync(dir,{recursive:true});
+      fs.writeFileSync(dir+"/strings.xml",`<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">${esc(name)}</string>\n    <string name="title_activity_main">${esc(name)}</string>\n</resources>\n`);
+    }
+  }' "$APP" "$RES"
 rm -rf "$RES/mipmap-anydpi-v26"
 for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
   dir="$RES/mipmap-${d%%:*}"; sz="${d##*:}"
