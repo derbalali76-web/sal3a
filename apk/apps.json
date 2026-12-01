@@ -1,0 +1,14 @@
+{
+  "goldpro": {
+    "appId": "com.goldpro.shop",
+    "appName": "GoldPro",
+    "url": "https://derbalali76-web.github.io/sal3a/",
+    "icon": "icons/goldpro.png"
+  },
+  "portal": {
+    "appId": "com.goldpro.portal",
+    "appName": "حسابي GoldPro",
+    "url": "https://derbalali76-web.github.io/sal3a/portal.html",
+    "icon": "icons/portal.png"
+  }
+}

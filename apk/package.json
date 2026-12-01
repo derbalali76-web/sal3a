@@ -1,0 +1,11 @@
+{
+  "name": "goldpro-apk",
+  "private": true,
+  "version": "1.0.0",
+  "description": "غلاف أندرويد لتطبيق GoldPro والبوابة — يفتح النسخة المنشورة على GitHub Pages فتصل التحديثات تلقائياً",
+  "dependencies": {
+    "@capacitor/android": "^7.4.0",
+    "@capacitor/cli": "^7.4.0",
+    "@capacitor/core": "^7.4.0"
+  }
+}
