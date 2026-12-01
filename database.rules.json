@@ -5,21 +5,40 @@
         "$hash": {
           ".read": true,
           "owner": {
-            ".write": "auth != null && !data.exists() && newData.isString() && newData.val() + '@goldpro.local' === auth.token.email"
+            ".write": "auth != null && auth.token.email != null && !data.exists() && newData.isString() && newData.val() + '@goldpro.local' === auth.token.email"
           }
         }
       },
       "_users": {
-        ".read": true
+        ".read": false,
+        ".write": false
       },
       "_appcfg": {
-        ".read": "auth != null",
-        ".write": "auth != null"
+        "userdir": {
+          "$u": {
+            ".read": "auth != null && auth.token.email != null && (auth.token.email === $u + '@goldpro.local' || data.child('owner').val() + '@goldpro.local' === auth.token.email)",
+            ".write": "auth != null && auth.token.email != null && ((newData.exists() && newData.child('owner').isString() && newData.child('owner').val() + '@goldpro.local' === auth.token.email && newData.child('owner').val() !== $u && (data.exists() ? data.child('owner').val() === newData.child('owner').val() : !root.child('goldpro/' + $u + '/data').exists())) || (!newData.exists() && data.child('owner').val() + '@goldpro.local' === auth.token.email))"
+          }
+        },
+        "visionKey": {
+          ".read": "auth != null && auth.token.email != null",
+          ".write": false
+        }
+      },
+      "portal": {
+        "$phone": {
+          "$pin": {
+            ".read": true,
+            "$shop": {
+              ".write": "auth != null && auth.token.email != null && auth.token.email === $shop + '@goldpro.local'"
+            }
+          }
+        }
       },
       "$user": {
         "data": {
-          ".read": "auth != null",
-          ".write": "auth != null",
+          ".read": "auth != null && auth.token.email != null && (auth.token.email === $user + '@goldpro.local' || root.child('goldpro/_appcfg/userdir/' + auth.token.email.replace('@goldpro.local', '') + '/owner').val() === $user)",
+          ".write": "auth != null && auth.token.email != null && (auth.token.email === $user + '@goldpro.local' || root.child('goldpro/_appcfg/userdir/' + auth.token.email.replace('@goldpro.local', '') + '/owner').val() === $user)",
           "events": {
             ".indexOn": [
               "ts"
@@ -27,20 +46,12 @@
           }
         },
         "cfg": {
-          ".read": "auth != null",
-          ".write": "auth != null"
+          ".read": "auth != null && auth.token.email != null && (auth.token.email === $user + '@goldpro.local' || root.child('goldpro/_appcfg/userdir/' + auth.token.email.replace('@goldpro.local', '') + '/owner').val() === $user)",
+          ".write": "auth != null && auth.token.email != null && (auth.token.email === $user + '@goldpro.local' || root.child('goldpro/_appcfg/userdir/' + auth.token.email.replace('@goldpro.local', '') + '/owner').val() === $user)"
         },
         "_users": {
-          ".read": "auth != null",
+          ".read": "auth != null && auth.token.email != null && (auth.token.email === $user + '@goldpro.local' || root.child('goldpro/_appcfg/userdir/' + auth.token.email.replace('@goldpro.local', '') + '/owner').val() === $user)",
           ".write": "auth != null && auth.token.email === $user + '@goldpro.local'"
-        }
-      },
-      "portal": {
-        "$phone": {
-          "$pin": {
-            ".read": true,
-            ".write": "auth != null"
-          }
         }
       }
     }

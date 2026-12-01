@@ -1,6 +1,6 @@
 /* ═══════════ STATE ═══════════ */
 /* 🏷️ رقم النسخة — يظهر في الإعدادات لمعرفة أي إصدار محمّل فعلاً */
-window.APP_VERSION='v272';
+window.APP_VERSION='v273';
 /* 👆 تفويض النقر على بطاقة ذهب البيع (يعمل مهما أُعيد تصيير محتواها) */
 if(!window._gsCardBound){
     window._gsCardBound=true;
@@ -1519,7 +1519,8 @@ window._tryCustomerPortal=async(phoneDigits,pin)=>{
     try{ _cached=JSON.parse(localStorage.getItem(_ckey)||'null'); }catch(e){}
     try{
         window._portalMode=true;
-        if(!firebase.auth().currentUser){
+        /* 🔒 البوابة تقرأ عقدتها بلا حساب (القاعدة .read:true للهاتف+الرمز) — لا دخول مجهول */
+        if(false){
             try{ await firebase.auth().signInAnonymously(); }
             catch(_authErr){
                 /* لا إنترنت/مصادقة؟ اعرض الكاش المحلي إن وُجد */
@@ -3608,7 +3609,7 @@ window.saveVisionKey=()=>{
     if(typeof _saveSharedVisionKey==='function'){
         _saveSharedVisionKey(v)
             .then(()=>toast(v?'✅ حُفظ المفتاح لكل المستخدمين':'تم مسح المفتاح','success'))
-            .catch(()=>toast('✅ حُفظ بجهازك (تعذّر الحفظ المشترك — تأكّد من القواعد)','info'));
+            .catch(()=>toast('✅ حُفظ المفتاح بجهازك فقط','info'));
     }else{
         toast(v?'✅ حُفظ المفتاح':'تم مسح المفتاح','info');
     }
