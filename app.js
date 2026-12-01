@@ -1,6 +1,6 @@
 /* ═══════════ STATE ═══════════ */
 /* 🏷️ رقم النسخة — يظهر في الإعدادات لمعرفة أي إصدار محمّل فعلاً */
-window.APP_VERSION='v274';
+window.APP_VERSION='v275';
 /* 👆 تفويض النقر على بطاقة ذهب البيع (يعمل مهما أُعيد تصيير محتواها) */
 if(!window._gsCardBound){
     window._gsCardBound=true;
@@ -6682,4 +6682,63 @@ window.showDubaiMonth=(mKey)=>{
         nx.focus();
         if(nx.select&&nx.tagName==='INPUT')try{nx.select();}catch(_){}
     },true);
+})();
+
+/* ═══════════ ⬅️ زر الرجوع في الهاتف ═══════════
+   نافذة مفتوحة → تُقفل · صفحة غير الرئيسية → الرئيسية · في الرئيسية → «اضغط مرة أخرى للخروج» */
+(function(){
+    let _STATIC_IDS=new Set();
+    const _snapIds=()=>{ _STATIC_IDS=new Set([...document.querySelectorAll('[id]')].map(e=>e.id)); };
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_snapIds); else _snapIds();
+    const _SKIP=new Set(['loginOverlay','serialOverlay','calLock','custPortalScreen','toast','toastWrap']);
+    const _vis=(el)=>{ const cs=getComputedStyle(el);
+        return cs.display!=='none'&&cs.visibility!=='hidden'&&parseFloat(cs.opacity||'1')>0.05; };
+    function _topOverlay(){
+        const vw=innerWidth, vh=innerHeight; let best=null, bz=-1, bi=-1, i=0;
+        document.querySelectorAll('body *').forEach(el=>{
+            i++;
+            if(_SKIP.has(el.id))return;
+            const isModal=el.classList.contains('modal-overlay');
+            if(isModal){ if(!el.classList.contains('active'))return; }
+            else{
+                if(!el.id)return;
+                const cs=getComputedStyle(el); if(cs.position!=='fixed')return;
+                const r=el.getBoundingClientRect(); if(r.width<vw*0.8||r.height<vh*0.4)return;
+            }
+            if(!_vis(el))return;
+            const z=parseInt(getComputedStyle(el).zIndex)||0;
+            if(z>bz||(z===bz&&i>bi)){best=el;bz=z;bi=i;}
+        });
+        return best;
+    }
+    function _closeOverlay(el){
+        if(el.classList.contains('modal-overlay')){
+            if(el.id&&document.getElementById(el.id)===el){ try{closeModal(el.id);return;}catch(e){} }
+            el.classList.remove('active'); return;
+        }
+        if(el.id==='logViewOverlay'&&window.closeLogView){ closeLogView(); return; }
+        if(_STATIC_IDS.has(el.id)) el.style.display='none';
+        else el.remove();
+    }
+    function _onHome(){
+        if(window._userRole==='employee'){ const p=document.getElementById('page-empHome'); return !!(p&&p.classList.contains('active')); }
+        const h=document.getElementById('page-home'); return !h||h.classList.contains('active');
+    }
+    let _exitTimer=null;
+    const _push=()=>{ try{ history.pushState({gpBack:1},''); }catch(e){} };
+    window.addEventListener('popstate',()=>{
+        /* شاشة الدخول/التفعيل: اترك الرجوع يعمل طبيعياً */
+        const lo=document.getElementById('loginOverlay');
+        if(lo&&_vis(lo)&&!lo.classList.contains('fade-out')) return;
+        const ov=_topOverlay();
+        if(ov){ _closeOverlay(ov); _push(); return; }
+        const ball=document.getElementById('hdrCenterWrap');
+        if(ball&&ball.classList.contains('open')){ ball.classList.remove('open'); _push(); return; }
+        if(!_onHome()){ try{ switchPage('home'); }catch(e){} try{scrollTo({top:0,behavior:'smooth'});}catch(e){} _push(); return; }
+        /* في الرئيسية: لا نعيد الحارس — ضغطة ثانية خلال ثانيتين تُغلق التطبيق */
+        try{ toast('اضغط رجوع مرة أخرى للخروج','info'); }catch(e){}
+        clearTimeout(_exitTimer);
+        _exitTimer=setTimeout(_push,2000);
+    });
+    if(!(history.state&&history.state.gpBack)) _push();
 })();
