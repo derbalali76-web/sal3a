@@ -1,6 +1,6 @@
 /* ═══════════ STATE ═══════════ */
 /* 🏷️ رقم النسخة — يظهر في الإعدادات لمعرفة أي إصدار محمّل فعلاً */
-window.APP_VERSION='v277';
+window.APP_VERSION='v279';
 /* 👆 تفويض النقر على بطاقة ذهب البيع (يعمل مهما أُعيد تصيير محتواها) */
 if(!window._gsCardBound){
     window._gsCardBound=true;
@@ -4761,15 +4761,8 @@ window.exportDebtsPdf=function(){
     const tot={di:0,do:0,g2:0};
     rows.forEach(([,v])=>{tot.di+=v.di;tot.do+=v.do;tot.g2+=v.g2;});
 
-    /* الفائدة الشهرية (قيمة الأصول + شحن دبي) — نفس منطق showMonthlyProfit */
-    const assets=net();
-    let dubW=0; const _offs=new Set();
-    (typeof dubaiInvoices!=='undefined'?dubaiInvoices:[]).forEach(i=>{ if(i.o)_offs.add(i.o); if(i.c)_offs.add(i.c); });
-    debts.forEach(d=>{ if(d.type==='ذهب 24'&&d.a>0.001&&_offs.has(d.c))dubW+=d.a; });
-    const _shipSp=(typeof _lastShipSp==='function')?_lastShipSp():0;
-    const _buyR=(dollarBuyRate>0?dollarBuyRate:dollarRate)||0;
-    const shipDubai=Math.round(dubW*_shipSp*_buyR/100);
-    const monthlyProfit=Math.round(assets)+shipDubai;
+    /* الفائدة الشهرية = لاكاص + سلعة − مصاريف — نفس منطق showMonthlyProfit */
+    const monthlyProfit=_mpStats(_mpKey(Date.now())).total;
 
     /* ذهب البيع المتبقي (الكاصي) وسعره */
     const tr=window._cashiTracker||{buyW:0,buyDin:0,soldW:0,soldDin:0};
@@ -4814,7 +4807,7 @@ window.exportDebtsPdf=function(){
 
         <!-- الفائدة الشهرية + ذهب البيع -->
         <div style="display:flex;gap:6px;margin-bottom:11px;flex-wrap:wrap">
-            ${card('📈','الفائدة الشهرية',f0(monthlyProfit)+' دج','قيمة الأصول + شحن دبي','#16a34a')}
+            ${card('📈','الفائدة الشهرية',f0(monthlyProfit)+' دج','لاكاص + سلعة − مصاريف','#16a34a')}
             ${card(netW>=0?'🛒':'🏷️',cashiLabel,cashiVal,cashiPrice?('السعر: '+cashiPrice):'','#d97706')}
         </div>
 
@@ -6535,55 +6528,146 @@ window._dubPGLine=(d)=>{
     }catch(e){return '';}
 };
 
-/* ── الفائدة الشهرية بالميزان المتطابق ── */
-function _mKeyOf(dt){
-    const t=String(dt||'');
-    let m=t.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-    if(m)return `${m[3]}-${String(m[2]).padStart(2,'0')}`;
-    const FR={janv:1,'févr':2,fevr:2,mars:3,avr:4,mai:5,juin:6,juil:7,'août':8,aout:8,sept:9,oct:10,nov:11,'déc':12,dec:12};
-    m=t.match(/(\d{1,2})\s+([a-zûéèçà.]+)\.?\s+(\d{4})/i);
-    if(m){const mo=FR[m[2].replace('.','').toLowerCase().slice(0,4)]||FR[m[2].replace('.','').toLowerCase().slice(0,3)];
-        if(mo)return `${m[3]}-${String(mo).padStart(2,'0')}`;}
-    return null;
+/* ── الفائدة الشهرية: فائدة لاكاص + فائدة السلعة − مصاريف الشهر، مع أرشيف شهري ── */
+let _mpSel=null;
+const _MP_NAMES=['جانفي','فيفري','مارس','أفريل','ماي','جوان','جويلية','أوت','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function _mpKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function _mpNext(k){const [y,m]=k.split('-').map(Number);const d=new Date(y,m,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function _mpLbl(k){const [y,m]=k.split('-');return _MP_NAMES[+m-1]+' '+y;}
+/* وقت كل فاتورة = وقت حدث إنشائها (الفاتورة نفسها لا تحمل سنة) */
+function _mpTsMap(){
+    const m={};
+    (typeof _allEvents!=='undefined'&&Array.isArray(_allEvents)?_allEvents:[]).forEach(e=>{
+        const dp=e&&e.display; if(!dp||!e.ts)return;
+        if(dp.dollInvoice&&dp.dollInvoice.id&&!m[dp.dollInvoice.id])m[dp.dollInvoice.id]=e.ts;
+        if(dp.invoice&&dp.invoice.id&&!m[dp.invoice.id])m[dp.invoice.id]=e.ts;
+    });
+    return m;
 }
+/* حساب الشهر الحي من البيانات */
+function _mpStats(mKey){
+    const tm=_mpTsMap();
+    const inM=id=>!!tm[id]&&_mpKey(tm[id])===mKey;
+    const arr=x=>Array.isArray(x)?x:[];
+    /* 🥇 فائدة لاكاص: منطق الفاتورة العادية، مقصور على عمليات الشهر */
+    let buyEq=0,buyVal=0,sellEq=0,sellVal=0;
+    arr(typeof invoices!=='undefined'?invoices:[]).forEach(v=>{
+        if(!inM(v.id))return; const isBuy=v.t==='buy';
+        (v.items||[]).forEach(it=>{
+            const eq=Number(it.eq730)||((Number(it.w)||0)*(Number(it.k)||705)/705);
+            if(eq<=0)return;
+            const total=it.total!=null?Number(it.total):(eq*(Number(it.ppg)||0));
+            if(isBuy){buyEq+=eq;buyVal+=total;}else{sellEq+=eq;sellVal+=total;}
+        });
+    });
+    const lakas=(buyEq>0&&sellEq>0)?((sellVal/sellEq)-(buyVal/buyEq))*Math.min(buyEq,sellEq):0;
+    /* 🛍️ فائدة السلعة: (أجرة البيع − أجرة الشراء) لكل سلعة × الوزن المطابق */
+    const gb={};
+    arr(typeof dollInvoices!=='undefined'?dollInvoices:[]).forEach(v=>{
+        if(!inM(v.id))return;
+        (v.items||[]).forEach(it=>{
+            const w=Number(it.w)||0; if(!it.n||w<=0)return;
+            const fv=it.fv!=null?Number(it.fv):(w*(Number(it.p)||0));
+            const g=gb[it.n]||(gb[it.n]={buyW:0,buyFee:0,sellW:0,sellFee:0});
+            if(v.isBuy){g.buyW+=w;g.buyFee+=fv;}else{g.sellW+=w;g.sellFee+=fv;}
+        });
+    });
+    let goods=0; const goodsRows=[];
+    Object.entries(gb).forEach(([n,g])=>{
+        const ab=g.buyW>0?g.buyFee/g.buyW:0, as=g.sellW>0?g.sellFee/g.sellW:0;
+        const p=(as-ab)*Math.min(g.buyW,g.sellW);
+        goods+=p; if(Math.abs(p)>0.5)goodsRows.push([n,Math.round(p)]);
+    });
+    /* 🧾 مصاريف الشهر (سحب الفائدة ليس مصروفاً) — الدولار يُحوَّل بسعر البيع */
+    const dRate=(dollarSellRate>0?dollarSellRate:dollarRate)||0;
+    let expenses=0;
+    arr(typeof ops!=='undefined'?ops:[]).forEach(o=>{
+        if(!o||o.t!=='مصاريف'||!o._ts||_mpKey(o._ts)!==mKey)return;
+        if(o.note==='سحب فائدة السبائك'||o.c==='سحب فائدة السبائك')return;
+        const a=Math.abs(Number(o.a)||0);
+        expenses+=o.m==='دولار'?a*dRate:a;
+    });
+    const L=Math.round(lakas), G=Math.round(goods), E=Math.round(expenses);
+    return {lakas:L,goods:G,expenses:E,total:L+G-E,goodsRows};
+}
+function _mpLoadArch(){
+    if(window._monthArch)return;
+    try{window._monthArch=JSON.parse(localStorage.getItem('gp_monthArch_'+(window._currentUser||''))||'{}')||{};}catch(e){window._monthArch={};}
+}
+function _mpSaveArch(key,snap){
+    _mpLoadArch();
+    window._monthArch[key]=snap;
+    try{localStorage.setItem('gp_monthArch_'+(window._currentUser||''),JSON.stringify(window._monthArch));}catch(e){}
+    try{ if(typeof _baseRef!=='undefined'&&_baseRef)_baseRef.child('monthArch/'+key).set(snap); }catch(e){}
+}
+/* مزامنة الأرشيف من Firebase، وأرشفة تلقائية لكل شهر مضى لم يُؤرشَف بعد */
+window._mpSyncArch=()=>{
+    try{
+        if(typeof _baseRef==='undefined'||!_baseRef)return;
+        _baseRef.child('monthArch').once('value').then(sn=>{
+            _mpLoadArch();
+            window._monthArch=Object.assign({},window._monthArch,sn.val()||{});
+            const tss=Object.values(_mpTsMap());
+            if(tss.length&&(typeof _fbLoaded==='undefined'||_fbLoaded)){
+                const cur=_mpKey(Date.now());
+                let k=_mpKey(Math.min(...tss)), guard=0;
+                while(k<cur&&guard++<600){
+                    if(!window._monthArch[k]){
+                        const st=_mpStats(k);
+                        if(st.total||st.goods||st.lakas||st.expenses)_mpSaveArch(k,{...st,auto:true,savedAt:Date.now()});
+                    }
+                    k=_mpNext(k);
+                }
+            }
+            if(document.getElementById('monthProfitModal')?.classList.contains('active'))showMonthlyProfit();
+        }).catch(()=>{});
+    }catch(e){}
+};
+window._mpPick=(key)=>{_mpSel=key;showMonthlyProfit(key);};
 window.showMonthlyProfit=(mKey)=>{
-    /* منطق المستخدم: الفائدة = القيمة الإجمالية للأصول (الآن) + قيمة شحن ميزان دبي */
-    const assets=net();                                   /* نقد + ذهب + دولار + ذهب دبي مقوّم */
-    /* شحن دبي = وزن الذهب في مكاتب دبي × سعر الشحن × سعر شراء الدولار */
-    let dubW=0; const _offs=new Set(); dubaiInvoices.forEach(i=>{ if(i.o)_offs.add(i.o); if(i.c)_offs.add(i.c); });
-    debts.forEach(d=>{ if(d.type==='ذهب 24'&&d.a>0.001&&_offs.has(d.c))dubW+=d.a; });
-    const _shipSp=(typeof _lastShipSp==='function')?_lastShipSp():0;
-    const _buyR=(dollarBuyRate>0?dollarBuyRate:dollarRate)||0;
-    const shipDubai=Math.round(dubW*_shipSp*_buyR/100);
-    const total=Math.round(assets)+shipDubai;
-    const bk=_netBuckets();
-    const f0=n=>Math.round(n).toLocaleString('fr-FR');
+    _mpLoadArch();
+    const curKey=_mpKey(Date.now());
+    const tm=_mpTsMap();
+    const months=[...new Set([curKey,...Object.values(tm).map(_mpKey),...Object.keys(window._monthArch||{})])].sort().reverse();
+    if(mKey)_mpSel=mKey;
+    if(!_mpSel||!months.includes(_mpSel))_mpSel=curKey;
+    const key=_mpSel;
+    const live=_mpStats(key);
+    const arch=window._monthArch[key];
+    /* الشهر المؤرشف يعرض لقطته المجمّدة، والجاري يعرض الحساب الحي */
+    const v=arch||live;
+    const f0=n=>Math.round(n||0).toLocaleString('fr-FR');
+    const sg=n=>(n>0?'+':n<0?'−':'')+f0(Math.abs(n));
+    const cl=n=>n>=0?'#16a34a':'#dc2626';
+    const box='background:var(--card2);border-radius:12px;padding:.6rem .5rem;text-align:center;min-width:0';
+    const opts=months.map(k=>`<option value="${k}" ${k===key?'selected':''}>${_mpLbl(k)}${k===curKey?' (الجاري)':''}${window._monthArch[k]?' ✓':''}</option>`).join('');
+    const goodsHtml=(v.goodsRows&&v.goodsRows.length)?v.goodsRows.map(([n,p])=>`<div style="display:flex;justify-content:space-between;font-size:.72rem;padding:.2rem 0"><span>🛍️ ${n}</span><b style="color:${cl(p)}">${sg(p)}</b></div>`).join(''):'<div style="font-size:.7rem;color:var(--t3)">لا توجد سلع مباعة في هذا الشهر</div>';
+    const archList=Object.keys(window._monthArch).sort().reverse().map(k=>{const a=window._monthArch[k];return `<button onclick="_mpPick('${k}')" style="display:flex;justify-content:space-between;width:100%;padding:.4rem .5rem;margin-bottom:.3rem;border:1px solid var(--border,#ddd);border-radius:8px;background:none;color:inherit;font:inherit;font-size:.74rem;cursor:pointer"><span>🗄️ ${_mpLbl(k)}</span><b style="color:${cl(a.total)}">${sg(a.total)} دج</b></button>`;}).join('');
     let m=document.getElementById('monthProfitModal');
     if(!m){m=document.createElement('div');m.id='monthProfitModal';m.className='modal-overlay';document.body.appendChild(m);}
-    m.innerHTML=`<div class="modal-box" style="max-width:440px">
-      <div class="modal-header"><h3 style="font-size:.95rem">📈 الفائدة (قيمة الأصول${dubW>0.001?' + شحن دبي':''})</h3><button class="close-btn" onclick="closeModal('monthProfitModal')">✕</button></div>
+    m.innerHTML=`<div class="modal-box" style="max-width:460px">
+      <div class="modal-header"><h3 style="font-size:.95rem">📈 الفائدة الشهرية</h3><button class="close-btn" onclick="closeModal('monthProfitModal')">✕</button></div>
       <div style="padding:.9rem;direction:rtl;text-align:right">
+        <select onchange="_mpPick(this.value)" style="width:100%;padding:.5rem;border-radius:10px;margin-bottom:.6rem;font:inherit;font-weight:800">${opts}</select>
         <div style="text-align:center;background:var(--card2);border-radius:14px;padding:.9rem;margin-bottom:.6rem">
-          <div style="font-size:.72rem;color:var(--t3)">الفائدة الكلية</div>
-          <div style="font-size:1.6rem;font-weight:900;color:${total>=0?'#16a34a':'#dc2626'}">${f0(total)} دج</div>
+          <div style="font-size:.72rem;color:var(--t3)">الفائدة الكلية · ${_mpLbl(key)}${arch?' (مؤرشفة)':''}</div>
+          <div style="font-size:1.6rem;font-weight:900;color:${cl(v.total)}">${sg(v.total)} دج</div>
         </div>
-        <div style="background:var(--card2);border-radius:12px;padding:.7rem;margin-bottom:.5rem">
-          <div style="display:flex;justify-content:space-between;font-size:.8rem;font-weight:800"><span>📊 القيمة الإجمالية للأصول</span><span style="color:${assets>=0?'#16a34a':'#dc2626'}">${f0(assets)}</span></div>
-          <div style="font-size:.64rem;color:var(--t3);margin-top:.35rem;line-height:1.6">
-            ${Math.abs(bk.din)>1?`💵 ${f0(bk.din)} · `:''}${Math.abs(bk.dol)>1?`💲 ${f0(bk.dol)} · `:''}${Math.abs(bk.g730)>1?`🏅 ${f0(bk.g730)} · `:''}${Math.abs(bk.g24)>1?`💎 ${f0(bk.g24)}`:''}
-          </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.4rem;margin-bottom:.6rem">
+          <div style="${box}"><div style="font-size:.66rem;color:var(--t3)">🥇 فائدة لاكاص</div><div style="font-size:.9rem;font-weight:900;color:${cl(v.lakas)}">${sg(v.lakas)}</div></div>
+          <div style="${box}"><div style="font-size:.66rem;color:var(--t3)">🛍️ فائدة السلعة</div><div style="font-size:.9rem;font-weight:900;color:${cl(v.goods)}">${sg(v.goods)}</div></div>
+          <div style="${box}"><div style="font-size:.66rem;color:var(--t3)">🧾 مصاريف الشهر</div><div style="font-size:.9rem;font-weight:900;color:#dc2626">${v.expenses?'−'+f0(v.expenses):'0'}</div></div>
         </div>
-        ${dubW>0.001?`<div style="background:var(--card2);border-radius:12px;padding:.7rem">
-          <div style="display:flex;justify-content:space-between;font-size:.8rem;font-weight:800"><span>🚢 شحن ميزان دبي</span><span style="color:#16a34a">+ ${f0(shipDubai)}</span></div>
-          <div style="font-size:.64rem;color:var(--t3);margin-top:.35rem">${fmt(dubW,2)} غ × ${fmt(_shipSp,2)}$ × ${f0(_buyR/100)} (سعر شراء الدولار)</div>
-        </div>`:''}
-        <div style="font-size:.64rem;color:var(--t3);margin-top:.6rem;line-height:1.7">
-          الفائدة = القيمة الإجمالية لأصولك الآن (نقد + ذهب مخزون + سلعة مقوّمة بسعر الذهب)${dubW>0.001?' + قيمة شحن الذهب الموجود حالياً في دبي':''}. رقم لحظي يعكس صافي ثروتك.
+        <div style="background:var(--card2);border-radius:12px;padding:.6rem .7rem;margin-bottom:.6rem">
+          <div style="font-size:.7rem;font-weight:800;margin-bottom:.3rem">تفصيل فائدة السلعة</div>${goodsHtml}
         </div>
+        ${key===curKey?`<div style="font-size:.66rem;color:var(--t3);margin-bottom:.6rem">📊 القيمة الإجمالية لأصولك الآن: ${f0(net())} دج (مرجع فقط)</div>`:''}
+        ${archList?`<div style="font-size:.7rem;font-weight:800;margin-bottom:.3rem">📚 الأرشيف الشهري</div>${archList}`:''}
+        <div style="font-size:.62rem;color:var(--t3);line-height:1.7">الفائدة الكلية = فائدة لاكاص + فائدة السلعة − مصاريف الشهر. الأشهر المنقضية تُؤرشف تلقائياً.</div>
       </div></div>`;
     m.classList.add('active');
-
 };
+setTimeout(()=>{try{window._mpSyncArch();}catch(e){}},8000);
 
 /* ── أدوات الأدمين في ورقة التصفية: ضبط رصيد + إعادة تسمية ── */
 window._adminFixDebt=(c)=>{
@@ -6777,4 +6861,42 @@ window.showDubaiMonth=(mKey)=>{
         _exitTimer=setTimeout(_push,2000);
     });
     if(!(history.state&&history.state.gpBack)) _push();
+})();
+
+/* ═══ تحديث إجباري: إذا نُشرت نسخة أحدث يظهر إشعار لا يُغلق حتى يُحدَّث التطبيق ═══ */
+(function(){
+    const _verNum=v=>{const m=String(v||'').match(/\d+/);return m?+m[0]:0;};
+    function _showForceUpdate(remote){
+        if(document.getElementById('forceUpdateOv'))return;
+        const ov=document.createElement('div');
+        ov.id='forceUpdateOv';
+        ov.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;font-family:Tajawal,sans-serif';
+        ov.innerHTML=`<div style="background:#fff;color:#1a1a1a;border-radius:18px;padding:22px 18px;max-width:340px;width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)">
+            <div style="font-size:38px">🆕</div>
+            <div style="font-size:1.1rem;font-weight:900;margin:8px 0 6px">تحديث جديد متوفر</div>
+            <div style="font-size:.85rem;color:#555;line-height:1.7">النسخة ${remote} صدرت. لازم تحدّث التطبيق باش يخدم.</div>
+            <button id="forceUpdateBtn" style="margin-top:16px;width:100%;padding:12px;border:none;border-radius:12px;background:#d4af37;color:#1a1a1a;font:inherit;font-weight:900;font-size:1rem;cursor:pointer">⬇️ تحديث الآن</button>
+        </div>`;
+        document.body.appendChild(ov);
+        document.getElementById('forceUpdateBtn').onclick=_doForceUpdate;
+    }
+    async function _doForceUpdate(){
+        const btn=document.getElementById('forceUpdateBtn');
+        if(btn){btn.disabled=true;btn.textContent='⏳ جارٍ التحديث…';}
+        try{ if('serviceWorker' in navigator){ const regs=await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r=>r.unregister())); } }catch(e){}
+        try{ if(window.caches){ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); } }catch(e){}
+        location.reload();
+    }
+    async function _checkForceUpdate(){
+        try{
+            const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});
+            if(!r.ok)return;
+            const j=await r.json(); const remote=String(j.version||'');
+            if(_verNum(remote)>_verNum(window.APP_VERSION))_showForceUpdate(remote);
+        }catch(e){}
+    }
+    window._checkForceUpdate=_checkForceUpdate;
+    setTimeout(_checkForceUpdate,4000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)_checkForceUpdate();});
+    setInterval(_checkForceUpdate,10*60*1000);
 })();
