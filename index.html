@@ -43,7 +43,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
-    <link rel="stylesheet" href="./style.css?v=280">
+    <link rel="stylesheet" href="./style.css?v=281">
 </head>
 <body>
 <script>
@@ -727,12 +727,15 @@
     <!-- ♻️ روتور -->
     <div id="secRotor" class="gsec gtsec" style="--tc:#b8860b;--tb:#fef9e7;--tr:#f0d58a;display:none;margin-top:.3rem;padding:.5rem;border:1.5px dashed var(--g500);border-radius:9px;background:rgba(212,175,55,.05)">
         <span class="gsec-t">🔄 روتور</span>
-        <div class="gth rot-cols"><span>الوزن</span><span>العيار</span><span>أجرة/غ</span></div>
+        <div class="gth rot-cols"><span class="rot-hn">السلعة</span><span>الوزن</span><span>العيار<span class="rot-lk"> 🔒</span></span><span>أجرة/غ<span class="rot-lk"> 🔒</span></span></div>
         <div class="rot-cols gtr">
-            <input type="text" inputmode="decimal" id="rotW" placeholder="⚖️ الوزن" dir="ltr" style="flex:1;margin:0;min-width:0;text-align:right" oninput="liveNum(this);_updGoodsTotal()">
+            <select id="rotN" class="rot-n" style="margin:0;min-width:0;font-weight:900" onchange="_rotPicked()"></select>
+            <input type="text" inputmode="decimal" id="rotW" placeholder="⚖️ الوزن" dir="ltr" style="flex:1;margin:0;min-width:0;text-align:right" oninput="liveNum(this);_rotStatus();_updGoodsTotal()">
             <input type="text" inputmode="decimal" id="rotK" placeholder="🏷️ العيار" dir="ltr" style="flex:1;margin:0;min-width:0;text-align:right" oninput="liveNum(this);_updGoodsTotal()">
             <input type="text" inputmode="decimal" id="rotP" placeholder="💰 الأجرة/غ" dir="ltr" style="flex:1;margin:0;min-width:0;text-align:right" oninput="liveNum(this);_updGoodsTotal()">
         </div>
+        <div id="rotSug" style="display:none"></div>
+        <div id="rotMsg"></div>
     </div>
     <!-- 💵 دينار -->
     <div id="secCash" class="gsec gtsec" style="--tc:#0369a1;--tb:#e0f2fe;--tr:#7dd3fc;display:none;margin-top:.3rem;padding:.5rem;border:1.5px dashed #0369a1;border-radius:9px;background:rgba(3,105,161,.05)">
@@ -1133,13 +1136,13 @@
 
 
 <!-- ═══ ملفات JS ═══ -->
-<script src="./firebase.js?v=280"></script>
-<script src="./app.js?v=280"></script>
-<script src="./assistant.js?v=280"></script>
-<script src="./inventory.js?v=280"></script>
-<script src="./invoice.js?v=280"></script>
-<script src="./raffinage.js?v=280"></script>
-<script src="./auth.js?v=280"></script>
+<script src="./firebase.js?v=281"></script>
+<script src="./app.js?v=281"></script>
+<script src="./assistant.js?v=281"></script>
+<script src="./inventory.js?v=281"></script>
+<script src="./invoice.js?v=281"></script>
+<script src="./raffinage.js?v=281"></script>
+<script src="./auth.js?v=281"></script>
 
 
 <!-- ═══ شاشة السيريل نامبر ═══ -->

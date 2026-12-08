@@ -480,13 +480,15 @@ function _applyEvt(st,evt){
                 const eq=Number(d.equiv)||0, fee=Number(d.fee)||0;
                 const rot=d.rot&&Number(d.rot.w)>0?d.rot:null;
                 /* دالة خصم بالتجزئة من مخزون اسم معيّن — تُرجع المكافئ المخصوم فعلاً بعيار القطع */
-                const _deduct=(name,weight,karat)=>{
+                const _deduct=(name,weight,karat,feePg)=>{
                     let rem=Number(weight)||0,taken=0;
                     for(let i=st.goodsStock.length-1;i>=0&&rem>0.0005;i--){
                         const g=st.goodsStock[i];
                         if(g.n!==name)continue;
                         /* 🏷️ حارس العيار: إن حُدّد عيار، اخصم من نفس العيار فقط */
                         if(karat!=null&&Number(g.k)!==Number(karat))continue;
+                        /* ♻️ روتور الشراء من المخزون: نفس الأجرة أيضاً */
+                        if(feePg!=null&&(Number(g.p)||0)!==(Number(feePg)||0))continue;
                         const take=Math.min(g.w,rem);
                         taken+=take*(Number(g.k)||705)/705;
                         g.w=Math.round((g.w-take)*1000)/1000; rem=Math.round((rem-take)*1000)/1000;
@@ -510,7 +512,8 @@ function _applyEvt(st,evt){
                     });
                     /* ♻️ الروتور مرتجع للزبون: يخرج من مخزون «روتور» وينقص دينه (سلعة + أجرة) */
                     if(rot){
-                        const takenEq=_deduct('روتور',rot.w);
+                        /* السلعة المختارة من المخزون (الاسم + العيار + الأجرة) · الفواتير القديمة: مخزون «روتور» */
+                        const takenEq=rot.n?_deduct(rot.n,rot.w,rot.k,rot.p):_deduct('روتور',rot.w);
                         st.B.دولار-=Math.round(takenEq*1000)/1000;
                         stUpdDebt(d.c,'دولار',Number(rot.eq)||0,d.empOwner||null);
                         if(Number(rot.fv))stUpdDebt(d.c,'دينار',Number(rot.fv),d.empOwner||null);

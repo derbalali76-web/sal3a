@@ -1,6 +1,6 @@
 /* ═══════════ STATE ═══════════ */
 /* 🏷️ رقم النسخة — يظهر في الإعدادات لمعرفة أي إصدار محمّل فعلاً */
-window.APP_VERSION='v280';
+window.APP_VERSION='v281';
 /* 👆 تفويض النقر على بطاقة ذهب البيع (يعمل مهما أُعيد تصيير محتواها) */
 if(!window._gsCardBound){
     window._gsCardBound=true;
@@ -2067,6 +2067,7 @@ window.openDollar=(t,prefillName)=>{
     const _chev=document.getElementById('moreInfoChev'); if(_chev)_chev.style.transform='';
     const _mib=document.getElementById('moreInfoBar'); if(_mib)_mib.style.display='';
     ['rotW','rotK','rotP','goodsCash'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+    _rotSetMode(t==='buy');
     const _cl=document.getElementById('goodsCashLbl');
     if(_cl)_cl.textContent=(t==='buy'?'دفعت دينار':'أخذت دينار');
     const _kl=document.getElementById('kassLbl');
@@ -2211,11 +2212,54 @@ function _readKass(){
     });
     return {items,eq:Math.round(items.reduce((s,it)=>s+it.eq,0)*1000)/1000};
 }
+/* ♻️ روتور الشراء: يُختار من المخزون ويطابقه تماماً (الاسم + العيار + الأجرة) */
+function _rotGroups(){
+    const m={};
+    (typeof goodsStock!=='undefined'&&Array.isArray(goodsStock)?goodsStock:[]).forEach(g=>{
+        const w=Number(g.w)||0; if(w<=0.0005)return;
+        const k=Number(g.k)||0, p=Number(g.p)||0, key=g.n+'|'+k+'|'+p;
+        (m[key]||(m[key]={key,n:g.n,k,p,w:0})).w+=w;
+    });
+    return Object.values(m).map(x=>({...x,w:Math.round(x.w*1000)/1000})).sort((a,b)=>String(a.n).localeCompare(String(b.n),'ar')||a.k-b.k||a.p-b.p);
+}
+function _rotIsBuy(){ const m=document.getElementById('dollarModal'); return !!(m&&!m.classList.contains('sell')); }
+function _rotCur(){ const s=document.getElementById('rotN'); return (s&&s.value)?_rotGroups().find(x=>x.key===s.value)||null:null; }
+window._rotFillOptions=(selKey,noUpd)=>{
+    const s=document.getElementById('rotN'); if(!s)return;
+    const gs=_rotGroups();
+    s.innerHTML='<option value="">'+(gs.length?'من المخزون…':'المخزون فارغ')+'</option>'+gs.map(g=>`<option value="${g.key.replace(/"/g,'&quot;')}"${g.key===selKey?' selected':''}>${g.n} · ${g.k}</option>`).join('');
+    _rotPicked(true,noUpd);
+};
+window._rotPicked=(keepW,noUpd)=>{
+    if(!_rotIsBuy())return;
+    const g=_rotCur(), kE=document.getElementById('rotK'), pE=document.getElementById('rotP'), wE=document.getElementById('rotW');
+    if(kE)kE.value=g?g.k:''; if(pE)pE.value=g?g.p:'';
+    if(!keepW&&wE&&!g)wE.value='';
+    _rotStatus(); if(!noUpd)_updGoodsTotal();
+};
+window._rotFillAll=()=>{ const g=_rotCur(), wE=document.getElementById('rotW'); if(!g||!wE)return; wE.value=String(g.w).replace('.',','); _rotStatus(); _updGoodsTotal(); };
+function _rotStatus(){
+    const sug=document.getElementById('rotSug'), msg=document.getElementById('rotMsg');
+    if(!sug||!msg)return;
+    if(!_rotIsBuy()){sug.style.display='none';msg.innerHTML='';return;}
+    const g=_rotCur(), w=readNum('rotW');
+    if(!g){ sug.style.display='none'; msg.innerHTML=w>0?'<span style="color:#dc2626">⛔ اختر سلعة الروتور من المخزون</span>':''; return; }
+    sug.style.display='';
+    sug.innerHTML=`<span>💡 <b>في المخزون:</b> ${g.n} · <bdi dir="ltr">${fmt(g.w,2)}</bdi> غ · عيار ${g.k} · أجرة <bdi dir="ltr">${fmt(g.p,0)}</bdi> دج/غ</span><button type="button" onclick="_rotFillAll()">تعبئة</button>`;
+    if(!(w>0))msg.innerHTML='';
+    else if(w>g.w+0.0005)msg.innerHTML=`<span style="color:#dc2626">⛔ الوزن أكبر من المتوفر في المخزون (<bdi dir="ltr">${fmt(g.w,2)}</bdi> غ) — لا يُحفظ</span>`;
+    else msg.innerHTML=`<span style="color:#16a34a">✅ مطابق للمخزون — يبقى <bdi dir="ltr">${fmt(g.w-w,2)}</bdi> غ</span>`;
+}
+function _rotSetMode(isBuy){
+    ['rotK','rotP'].forEach(id=>{const e=document.getElementById(id); if(e){e.readOnly=isBuy; e.classList.toggle('rot-lock',isBuy);}});
+    if(isBuy)_rotFillOptions('',true); else _rotStatus();
+}
 /* ♻️ الروتور (مرتجع): في الشراء أنت تُرجعه للزبون فينقص من مشترياتك وأجرتها، وفي البيع يعود إليك */
 function _readRotor(){
     const rw=readNum('rotW'),rk=readNum('rotK'),rp=readNum('rotP');
     if(!(rw>0&&rk>0))return null;
-    return {w:rw,k:rk,p:rp>0?rp:0,fv:Math.round(rw*(rp>0?rp:0)),eq:Math.round(rw*rk/705*1000)/1000};
+    const g=_rotIsBuy()?_rotCur():null;
+    return {...(g?{n:g.n}:{}),w:rw,k:rk,p:rp>0?rp:0,fv:Math.round(rw*(rp>0?rp:0)),eq:Math.round(rw*rk/705*1000)/1000};
 }
 /* الوزن المتاح في المخزون لاسم سلعة معيّن */
 function _stockAvail(name){ return goodsStock.filter(g=>g.n===name).reduce((s,g)=>s+(g.w||0),0); }
@@ -2296,6 +2340,12 @@ window.saveDollar=()=>{
     const items=loose.filter(it=>it.n&&(it.w||0)>0);
     if(!cust)return toast('أدخل اسم الزبون','error');
     const rot=_readRotor();
+    /* ♻️ روتور الشراء: لازم يطابق سلعة في المخزون (الاسم + العيار + الأجرة) ولا يتجاوز وزنها */
+    if(isBuy&&readNum('rotW')>0){
+        const _rg=_rotCur();
+        if(!_rg)return toast('⚠️ الروتور: اختر السلعة من المخزون','error');
+        if(rot&&rot.w>_rg.w+0.0005)return toast(`⚠️ الروتور أكبر من المتوفر في المخزون (${fmt(_rg.w,2)} غ)`,'error');
+    }
     const cash=readNum('goodsCash')>0?readNum('goodsCash'):0;
     const kass=_readKass();
     const cashiCash=_readCashiCash();
@@ -2333,12 +2383,7 @@ window.saveDollar=()=>{
             _used.add(bar.id);
         }
     }
-    /* الشراء مع روتور: أنت تُرجع الروتور للزبون — يجب أن يكفي مخزون «روتور» */
-    if(isBuy&&rot){
-        const _rAvail=_stockAvail('روتور');
-        if(rot.w>_rAvail+0.0005)
-            return toast(`⚠️ مخزون «روتور» غير كافٍ لإرجاعه — متاح ${fmt(_rAvail,2)} غ والمطلوب ${fmt(rot.w,2)} غ`,'error');
-    }
+    /* الشراء مع روتور: يُتحقق منه أعلاه مقابل سلعة المخزون المختارة (الاسم + العيار + الأجرة) */
     /* الشراء مع لاكاص: السبيكة تخرج من المخزون
        🔒 705 → مطابقة تامة بالوزن والعيار (لا قصّ) · 24 → كفاية بالمكافئ */
     if(isBuy&&kass.eq>0){
@@ -2901,7 +2946,9 @@ window.editDoll=(id)=>{
     const _rot=d.rot||_all.find(it=>it.n==='روتور'||it.rot);
     if(_rot){
         const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v!=null&&v!==0?v:'';};
+        if(d.isBuy&&_rot.n)_rotFillOptions(_rot.n+'|'+(Number(_rot.k)||0)+'|'+(Number(_rot.p)||0),true);
         set('rotW',_rot.w);set('rotK',_rot.k);set('rotP',_rot.p);
+        _rotStatus();
     }
     const _its=_all.filter(it=>!(it.n==='روتور'||it.rot));
     _its.forEach(it=>_addGoodsRow({n:it.n,w:it.w||'',k:it.k||'',p:it.p!=null?it.p:(it.a||'')}));
