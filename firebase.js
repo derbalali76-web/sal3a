@@ -513,7 +513,9 @@ function _applyEvt(st,evt){
                     /* ♻️ الروتور مرتجع للزبون: يخرج من مخزون «روتور» وينقص دينه (سلعة + أجرة) */
                     if(rot){
                         /* السلعة المختارة من المخزون (الاسم + العيار + الأجرة) · الفواتير القديمة: مخزون «روتور» */
-                        const takenEq=rot.n?_deduct(rot.n,rot.w,rot.k,rot.p):_deduct('روتور',rot.w);
+                        const _rits=Array.isArray(rot.items)&&rot.items.length?rot.items:[rot];
+                        let takenEq=0;
+                        _rits.forEach(r=>{ takenEq+=r.n?_deduct(r.n,r.w,r.k,r.p):_deduct('روتور',r.w); });
                         st.B.دولار-=Math.round(takenEq*1000)/1000;
                         stUpdDebt(d.c,'دولار',Number(rot.eq)||0,d.empOwner||null);
                         if(Number(rot.fv))stUpdDebt(d.c,'دينار',Number(rot.fv),d.empOwner||null);
@@ -592,10 +594,12 @@ function _applyEvt(st,evt){
                     }
                     /* ♻️ الروتور يعود إليك من الزبون: يدخل مخزون «روتور» وينقص دينه (سلعة + أجرة) */
                     if(rot){
-                        st.goodsStock.unshift({
-                            id:(evt.id||'')+'_rot',
-                            n:rot.n||'روتور', w:Number(rot.w)||0, k:Number(rot.k)||0, p:Number(rot.p)||0,   /* الاسم المختار · القديمة: «روتور» */
-                            src:d.c||'', dt:(disp.dollInvoice&&disp.dollInvoice.dt)||'', ts:evt.ts||0
+                        (Array.isArray(rot.items)&&rot.items.length?rot.items:[rot]).forEach((r,i)=>{
+                            st.goodsStock.unshift({
+                                id:(evt.id||'')+'_rot'+(i?i:''),
+                                n:r.n||'روتور', w:Number(r.w)||0, k:Number(r.k)||0, p:Number(r.p)||0,   /* الاسم المختار · القديمة: «روتور» */
+                                src:d.c||'', dt:(disp.dollInvoice&&disp.dollInvoice.dt)||'', ts:evt.ts||0
+                            });
                         });
                         st.B.دولار+=Number(rot.eq)||0;
                         stUpdDebt(d.c,'دولار',-(Number(rot.eq)||0));
