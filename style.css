@@ -1163,8 +1163,8 @@ body.cal-locked #loginOverlay{ display:none !important; }
 #dollarModal .gtsec+.gtsec{margin-top:.5rem!important}
 
 /* v281: روتور الشراء يُختار من المخزون ويطابقه (الاسم + العيار + الأجرة) */
-#dollarModal:not(.sell) .rot-cols{grid-template-columns:1.5fr 1fr .8fr 1fr}
-#dollarModal.sell .rot-n,#dollarModal.sell .rot-hn,#dollarModal.sell #rotSug,#dollarModal.sell #rotMsg{display:none!important}
+#dollarModal .rot-cols{grid-template-columns:1.5fr 1fr .8fr 1fr}
+#dollarModal.sell #rotSug,#dollarModal.sell #rotMsg{display:none!important}
 #dollarModal .rot-lock{background:rgba(0,0,0,.06)!important;opacity:.85}
 #rotSug{margin-top:.4rem;background:#fffbea;border:1px solid #f0d58a;border-radius:9px;padding:.45rem .55rem;font-size:.72rem;line-height:1.7;color:#333;display:flex;justify-content:space-between;align-items:center;gap:.4rem}
 #rotSug button{border:none;border-radius:7px;background:#b8860b;color:#fff;font:inherit;font-weight:900;padding:.2rem .55rem;cursor:pointer;flex-shrink:0}

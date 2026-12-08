@@ -2231,7 +2231,8 @@ window._rotFillOptions=(selKey,noUpd)=>{
     _rotPicked(true,noUpd);
 };
 window._rotPicked=(keepW,noUpd)=>{
-    if(!_rotIsBuy())return;
+    /* البيع: الروتور يدخل المخزون باسم تختاره (أو «＋ اسم جديد…») */
+    if(!_rotIsBuy()){ const s=document.getElementById('rotN'); if(s&&!noUpd){_handleGoodsSelect(s);_updGoodsTotal();} return; }
     const g=_rotCur(), kE=document.getElementById('rotK'), pE=document.getElementById('rotP'), wE=document.getElementById('rotW');
     if(kE)kE.value=g?g.k:''; if(pE)pE.value=g?g.p:'';
     if(!keepW&&wE&&!g)wE.value='';
@@ -2252,14 +2253,17 @@ function _rotStatus(){
 }
 function _rotSetMode(isBuy){
     ['rotK','rotP'].forEach(id=>{const e=document.getElementById(id); if(e){e.readOnly=isBuy; e.classList.toggle('rot-lock',isBuy);}});
-    if(isBuy)_rotFillOptions('',true); else _rotStatus();
+    if(isBuy)_rotFillOptions('',true);
+    else{ const s=document.getElementById('rotN'); if(s)s.innerHTML=_goodsOptions('').replace('السلعة…','اسم الروتور…'); _rotStatus(); }
 }
 /* ♻️ الروتور (مرتجع): في الشراء أنت تُرجعه للزبون فينقص من مشترياتك وأجرتها، وفي البيع يعود إليك */
 function _readRotor(){
     const rw=readNum('rotW'),rk=readNum('rotK'),rp=readNum('rotP');
     if(!(rw>0&&rk>0))return null;
-    const g=_rotIsBuy()?_rotCur():null;
-    return {...(g?{n:g.n}:{}),w:rw,k:rk,p:rp>0?rp:0,fv:Math.round(rw*(rp>0?rp:0)),eq:Math.round(rw*rk/705*1000)/1000};
+    let n='';
+    if(_rotIsBuy()){ const g=_rotCur(); if(g)n=g.n; }
+    else{ const s=document.getElementById('rotN'); n=(s&&s.value&&s.value!=='__new__')?s.value:''; }
+    return {...(n?{n}:{}),w:rw,k:rk,p:rp>0?rp:0,fv:Math.round(rw*(rp>0?rp:0)),eq:Math.round(rw*rk/705*1000)/1000};
 }
 /* الوزن المتاح في المخزون لاسم سلعة معيّن */
 function _stockAvail(name){ return goodsStock.filter(g=>g.n===name).reduce((s,g)=>s+(g.w||0),0); }
@@ -2346,6 +2350,8 @@ window.saveDollar=()=>{
         if(!_rg)return toast('⚠️ الروتور: اختر السلعة من المخزون','error');
         if(rot&&rot.w>_rg.w+0.0005)return toast(`⚠️ الروتور أكبر من المتوفر في المخزون (${fmt(_rg.w,2)} غ)`,'error');
     }
+    /* ♻️ روتور البيع: يدخل المخزون — لازم تختار له اسم السلعة */
+    if(!isBuy&&rot&&!rot.n)return toast('⚠️ الروتور: اختر اسم السلعة اللي يدخل بيها للمخزون','error');
     const cash=readNum('goodsCash')>0?readNum('goodsCash'):0;
     const kass=_readKass();
     const cashiCash=_readCashiCash();
@@ -2947,6 +2953,7 @@ window.editDoll=(id)=>{
     if(_rot){
         const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v!=null&&v!==0?v:'';};
         if(d.isBuy&&_rot.n)_rotFillOptions(_rot.n+'|'+(Number(_rot.k)||0)+'|'+(Number(_rot.p)||0),true);
+        else if(!d.isBuy){ const s=document.getElementById('rotN'); if(s)s.innerHTML=_goodsOptions(_rot.n||'').replace('السلعة…','اسم الروتور…'); }
         set('rotW',_rot.w);set('rotK',_rot.k);set('rotP',_rot.p);
         _rotStatus();
     }

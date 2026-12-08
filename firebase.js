@@ -594,7 +594,7 @@ function _applyEvt(st,evt){
                     if(rot){
                         st.goodsStock.unshift({
                             id:(evt.id||'')+'_rot',
-                            n:'روتور', w:Number(rot.w)||0, k:Number(rot.k)||0, p:Number(rot.p)||0,
+                            n:rot.n||'روتور', w:Number(rot.w)||0, k:Number(rot.k)||0, p:Number(rot.p)||0,   /* الاسم المختار · القديمة: «روتور» */
                             src:d.c||'', dt:(disp.dollInvoice&&disp.dollInvoice.dt)||'', ts:evt.ts||0
                         });
                         st.B.دولار+=Number(rot.eq)||0;
