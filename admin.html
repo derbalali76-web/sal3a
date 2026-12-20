@@ -168,7 +168,7 @@ function render(){
       <div class="acts">
         <span class="tag ${on?'on':'off'}">${on?'✅ شغّال':'⛔ موقوف'}</span>
         ${x.sn?`<button class="wa" onclick="sendWa('${x.h}')">📲 واتساب</button><button class="cp" onclick="copy('${esc(x.sn)}')">📋 نسخ</button>`:''}
-        ${x.owner?`<button class="cp" onclick="rename('${x.h}')">✏️ الاسم</button>`:`<button class="wa" onclick="assign('${x.h}')">👤 تعيين وإرسال</button>`}
+        ${x.owner?`<button class="wa" onclick="sendLinks('${x.h}')">🔗 الروابط</button><button class="cp" onclick="rename('${x.h}')">✏️ الاسم</button>`:`<button class="wa" onclick="assign('${x.h}')">👤 تعيين وإرسال</button>`}
       </div>
     </div>`;}).join(''):'<p class="muted" style="text-align:center">ما كاين حتى سيريال</p>';
 }
@@ -224,6 +224,13 @@ async function createSerial(){
   $('nName').value='';$('nPhone').value='';
   toast('✅ تخلق: '+sn);
   sendWa(h,{serial:sn,name,phone});
+}
+/* 🔗 محل مسجّل: نبعثلو روابط التطبيق والبورتال بلا سيريال */
+function sendLinks(h){
+  const x=S[h]||{}, p=P[h]||{};
+  const msg=`مرحباً ${x.name||''} 👋\nروابط تطبيق GoldPro:\n\n📲 تطبيق المحل: ${APK}\n🌐 ولا من المتصفح: ${WEB}\n\n👥 لزبائنك (باش يشوفو حساباتهم):\n📲 تطبيق البورتال: ${PAPK}\n🌐 ولا من المتصفح: ${PWEB}\n\nمن الإعدادات ← زبائن البوابة، اضغط «أرسلها» باش تبعث لكل زبون كلمة السر تاعو.`;
+  const ph=String(p.phone||'').replace(/^0/,'213');
+  window.open('https://wa.me/'+(ph||'')+'?text='+encodeURIComponent(msg),'_blank');
 }
 function sendWa(h,o){
   o=o||P[h]||{}; const name=o.name||(S[h]&&S[h].name)||'';
