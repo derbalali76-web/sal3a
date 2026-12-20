@@ -92,6 +92,17 @@ button{font:inherit;font-weight:900;cursor:pointer;border:none;border-radius:11p
   </div>
 </div>
 <div id="toast"></div>
+<div id="asg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:8;align-items:flex-end;justify-content:center">
+  <div class="card" style="width:100%;max-width:560px;margin:0;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))">
+    <div style="font-weight:900;margin-bottom:4px">👤 تعيين السيريال لصاحبو</div>
+    <div class="muted" id="asgNote" style="margin-bottom:10px"></div>
+    <input id="aName" placeholder="اسم المحل" style="margin-bottom:8px">
+    <input id="aPhone" type="tel" dir="ltr" placeholder="هاتف صاحب المحل 06…" style="margin-bottom:10px">
+    <button class="btn" style="background:var(--wa)" onclick="doAssign()">📲 حفظ وإرسال في واتساب</button>
+    <button class="ghost" style="width:100%;margin-top:6px" onclick="$('asg').style.display='none'">إلغاء</button>
+    <div class="err" id="aerr"></div>
+  </div>
+</div>
 <script>
 firebase.initializeApp({
   apiKey:"AIzaSyCHFJl-U9gM1nZEjRo-F48_U_lo8kf-WDM",
@@ -155,7 +166,7 @@ function render(){
       <div class="acts">
         <span class="tag ${on?'on':'off'}">${on?'✅ شغّال':'⛔ موقوف'}</span>
         ${x.sn?`<button class="wa" onclick="sendWa('${x.h}')">📲 واتساب</button><button class="cp" onclick="copy('${esc(x.sn)}')">📋 نسخ</button>`:''}
-        <button class="cp" onclick="rename('${x.h}')">✏️ الاسم</button>
+        ${x.owner?`<button class="cp" onclick="rename('${x.h}')">✏️ الاسم</button>`:`<button class="wa" onclick="assign('${x.h}')">👤 تعيين وإرسال</button>`}
       </div>
     </div>`;}).join(''):'<p class="muted" style="text-align:center">ما كاين حتى سيريال</p>';
 }
@@ -166,6 +177,33 @@ async function toggle(h,on){
 async function rename(h){
   const v=prompt('اسم المحل:',(S[h]&&S[h].name)||''); if(v==null)return;
   try{await db.ref('goldpro/_serials/'+h+'/name').set(v.trim());}catch(e){toast('⚠️ '+e.message);}
+}
+/* 👤 سيريال ما تسجّلش: نعطيه اسم ونبعثو. إذا الرمز القديم ما راهش محفوظ، نبدّلو بسيريال جديد ونمسحو القديم */
+let _asgH=null;
+function assign(h){
+  _asgH=h; const x=S[h]||{}, p=P[h]||{};
+  $('aName').value=x.name||''; $('aPhone').value=p.phone||''; $('aerr').textContent='';
+  $('asgNote').textContent=p.serial?'يتبعث نفس السيريال.':'الرمز القديم ما راهش محفوظ، فيتخلق سيريال جديد بلاصتو والقديم يتمسح (ما تسجّل بيه حتى محل).';
+  $('asg').style.display='flex'; setTimeout(()=>$('aName').focus(),60);
+}
+async function doAssign(){
+  const h=_asgH; if(!h)return;
+  const name=$('aName').value.trim(), phone=$('aPhone').value.replace(/[^0-9]/g,'');
+  if(!name)return $('aerr').textContent='اكتب اسم المحل';
+  if(S[h]&&S[h].owner)return $('aerr').textContent='هذا السيريال تسجّل بيه محل';
+  try{
+    if(P[h]&&P[h].serial){
+      await db.ref('goldpro/_serials/'+h+'/name').set(name);
+      await db.ref('goldpro/_adminSerials/'+h).update({name,phone,ts:Date.now()});
+      $('asg').style.display='none'; sendWa(h,{serial:P[h].serial,name,phone});
+    }else{
+      const sn=genSerial(), nh=await sha(sn);
+      await db.ref('goldpro/_serials/'+nh).set({active:true,name});
+      await db.ref('goldpro/_adminSerials/'+nh).set({serial:sn,name,phone,ts:Date.now()});
+      await db.ref('goldpro/_serials/'+h).remove();
+      $('asg').style.display='none'; toast('✅ سيريال جديد: '+sn); sendWa(nh,{serial:sn,name,phone});
+    }
+  }catch(e){$('aerr').textContent='⚠️ '+e.message;}
 }
 function genSerial(){
   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b=new Uint8Array(16); crypto.getRandomValues(b);
