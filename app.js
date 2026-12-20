@@ -1438,20 +1438,46 @@ window.delPortalCust=(ph)=>{
 };
 window.renderPortalCustList=()=>{
     const el=document.getElementById('portalCustList'); if(!el)return;
-    const keys=Object.keys(window._portalCust);
+    const pc=window._portalCust||{};
+    const keys=Object.keys(pc).sort((x,y)=>x.localeCompare(y));
+    const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
     el.innerHTML=keys.length?keys.map(ph=>{
-        const e=window._portalCust[ph];
-        const nm=e&&e.n?e.n:String(e||'');
-        const pin=e&&e.pin?e.pin:'—';
-        return `
-        <div style="display:flex;align-items:center;gap:.4rem;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:.3rem .5rem;font-size:.72rem;font-weight:800;flex-wrap:wrap">
-            <span style="flex:1;min-width:80px">👤 ${nm}</span>
-            <span dir="ltr" style="color:var(--t2)">${ph}</span>
-            <span dir="ltr" style="color:var(--g500)">🔑 ${pin}</span>
-            <b onclick="sharePortalLink('${ph}')" style="cursor:pointer;color:#25D366;font-size:.95rem" title="إرسال الرابط عبر واتساب">📲</b>
-            <b onclick="copyPortalLink('${ph}')" style="cursor:pointer;color:var(--g500);font-size:.9rem" title="نسخ الرابط">📋</b>
-            <b onclick="delPortalCust('${ph}')" style="cursor:pointer;color:var(--rd)">✕</b>
+        const e=pc[ph]||{};
+        const nm=esc(e.n||e||'');
+        const pin=e.pin?String(e.pin):'';
+        return `<div class="pc-card">
+            <div class="pc-top">
+                <span class="pc-name">👤 ${nm}</span>
+                <span class="pc-ph" dir="ltr">📱 ${esc(ph)}</span>
+                <button type="button" class="pc-ic" onclick="setPortalPin('${ph}')" title="تعيين كلمة سر جديدة">🔑</button>
+                <button type="button" class="pc-ic" onclick="delPortalCust('${ph}')" title="حذف">🗑️</button>
+            </div>
+            ${pin?`<div class="pc-bot">
+                <span class="pc-lbl">كلمة السر:</span>
+                <span class="pc-pin" dir="ltr" data-pin="${esc(pin)}">••••</span>
+                <button type="button" class="pc-eye" onclick="_togglePortalPin(this)" title="إظهار">👁️</button>
+                <button type="button" class="pc-send" onclick="sharePortalLink('${ph}')">📲 أرسلها</button>
+            </div>`:`<div class="pc-bot pc-none">كلمة السر غير محفوظة — اضغط 🔑 لتعيين جديدة فتظهر هنا</div>`}
         </div>`;}).join(''):'<small style="color:var(--t3)">لا يوجد زبائن مرتبطون بعد</small>';
+};
+window._togglePortalPin=(btn)=>{
+    const sp=btn.parentElement.querySelector('.pc-pin'); if(!sp)return;
+    const shown=sp.textContent!=='••••';
+    sp.textContent=shown?'••••':sp.dataset.pin;
+};
+/* 🔑 كلمة سر جديدة للزبون: تُحذف عقدة الكلمة القديمة ويُنشر الكشف بالجديدة */
+window.setPortalPin=(ph)=>{
+    const e=window._portalCust&&window._portalCust[ph]; if(!e)return;
+    const sug=String(Math.floor(1000+Math.random()*9000));
+    const v=prompt(`كلمة سر جديدة لـ ${e.n||ph} (4 خانات على الأقل):`,sug);
+    if(v==null)return;
+    const pin=String(v).trim().replace(/[\/\.\#\$\[\]\s]/g,'');
+    if(pin.length<4)return toast('كلمة السر لازم 4 خانات على الأقل','error');
+    const old=e.pin;
+    if(old&&old!==pin&&window._delPortalNodeFb)try{window._delPortalNodeFb(ph,old,window._shopId());}catch(_){}
+    window._portalCust[ph]={...e,pin};
+    _persistPortalCust();
+    toast(`🔑 كلمة السر الجديدة لـ ${e.n||ph}: ${pin}`,'success');
 };
 /* رابط بوابة الزبون (portal.html بجانب التطبيق) + معطيات الدخول */
 window._portalLink=(ph)=>{
@@ -1466,39 +1492,6 @@ window.sharePortalLink=(ph)=>{
     const msg=`مرحباً ${e.n||''} 👋\nتابع حسابك في ${shop} من هنا:\n${link}\n\n📱 رقمك: ${ph}\n🔑 كلمة السر: ${e.pin||''}`;
     const intl=ph.replace(/^0/,'213');   /* الجزائر */
     window.open('https://wa.me/'+intl+'?text='+encodeURIComponent(msg),'_blank');
-};
-/* 📲 إرسال كود البورتال + الرابط للزبون عبر واتساب من بطاقته */
-window._portalWaFor=(name)=>{
-    const pc=window._portalCust||{};
-    const ph=Object.keys(pc).find(k=>String((pc[k]&&pc[k].n)||'').trim().toLowerCase()===String(name).trim().toLowerCase());
-    if(ph)return sharePortalLink(ph);
-    /* غير مرتبط بعد: رقم الهاتف + كود يتولّد وحدو */
-    const pin=String(Math.floor(1000+Math.random()*9000));
-    let m=document.getElementById('portalWaModal');
-    if(!m){m=document.createElement('div');m.id='portalWaModal';m.className='modal-overlay';document.body.appendChild(m);}
-    m.innerHTML=`<div class="modal" style="max-width:360px;direction:rtl;text-align:right">
-        <div class="modal-handle"></div>
-        <div style="font-weight:900;font-size:1rem;margin-bottom:.5rem">📲 بورتال ${name}</div>
-        <div style="font-size:.72rem;color:var(--t3);margin-bottom:.6rem">الزبون ما عندوش كود بعد. اكتب رقم هاتفو ويتبعثلو الرابط والكود في واتساب.</div>
-        <input id="pwPhone" type="tel" inputmode="tel" dir="ltr" placeholder="📱 رقم الهاتف 05/06/07…" style="width:100%;margin-bottom:.45rem;text-align:center;font-weight:900">
-        <input id="pwPin" type="text" inputmode="numeric" dir="ltr" value="${pin}" style="width:100%;margin-bottom:.6rem;text-align:center;font-weight:900;letter-spacing:.2em">
-        <button onclick="_portalWaSave('${String(name).replace(/'/g,"\\'")}')" style="width:100%;padding:.7rem;border:none;border-radius:12px;background:#25D366;color:#fff;font:inherit;font-weight:900;cursor:pointer"><i class="fab fa-whatsapp"></i> حفظ وإرسال</button>
-        <button onclick="document.getElementById('portalWaModal').classList.remove('active')" style="width:100%;margin-top:.4rem;padding:.5rem;border:none;border-radius:10px;background:rgba(120,120,120,.12);color:var(--t2);font:inherit;font-weight:800;cursor:pointer">إلغاء</button>
-    </div>`;
-    m.classList.add('active');
-    setTimeout(()=>{const i=document.getElementById('pwPhone');if(i)i.focus();},80);
-};
-window._portalWaSave=(name)=>{
-    const ph=window._normPhone(document.getElementById('pwPhone').value);
-    const pin=(document.getElementById('pwPin').value||'').trim().replace(/[\/\.\#\$\[\]\s]/g,'');
-    if(!ph||ph.length<8)return toast('أدخل رقم هاتف صحيح','error');
-    if(!pin||pin.length<4)return toast('الكود لازم 4 خانات على الأقل','error');
-    if(window._portalCust&&window._portalCust[ph]&&window._portalCust[ph].n!==name&&!confirm(`الرقم ${ph} مربوط بـ ${window._portalCust[ph].n}. نبدّلو لـ ${name}؟`))return;
-    const nEl=document.getElementById('portalCustName'),phEl=document.getElementById('portalCustPhone'),pinEl=document.getElementById('portalCustPin');
-    if(nEl&&phEl&&pinEl){ nEl.value=name; phEl.value=ph; pinEl.value=pin; addPortalCust(); }
-    else{ window._portalCust=window._portalCust||{}; window._portalCust[ph]={n:name,pin}; _persistPortalCust(); renderPortalCustList(); if(window._publishPortalDebounced)window._publishPortalDebounced(); }
-    document.getElementById('portalWaModal').classList.remove('active');
-    sharePortalLink(ph);
 };
 window.copyPortalLink=(ph)=>{
     const link=_portalLink(ph); if(!link)return;
@@ -2065,8 +2058,6 @@ window.openGoodsFor=(name)=>{
                 <button onclick="document.getElementById('custCardOverlay').classList.remove('active');viewCustomerLogDirect('${name.replace(/'/g,"\\'")}')"
                     style="flex:1;padding:.65rem;border:1.5px solid #7c3aed;border-radius:12px;background:transparent;color:#7c3aed;font-family:Tajawal,sans-serif;font-weight:900;font-size:.82rem;cursor:pointer">عرض السجل</button>
             </div>
-            ${window._userRole!=='employee'?`<button onclick="_portalWaFor('${name.replace(/'/g,"\\'")}')"
-                style="width:100%;padding:.65rem;border:none;border-radius:12px;background:#25D366;color:#fff;font-family:Tajawal,sans-serif;font-weight:900;font-size:.85rem;cursor:pointer"><i class="fab fa-whatsapp"></i> إرسال كود البورتال</button>`:''}
             <button onclick="_xferFromCard('${name.replace(/'/g,"\\'")}')"
                 style="width:100%;padding:.65rem;border:1.5px solid #0d9488;border-radius:12px;background:transparent;color:#0d9488;font-family:Tajawal,sans-serif;font-weight:900;font-size:.82rem;cursor:pointer">تحويل لزبون</button>
             <button onclick="document.getElementById('custCardOverlay').classList.remove('active')"
