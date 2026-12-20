@@ -116,6 +116,8 @@ firebase.initializeApp({
 const db=firebase.database();
 const APK='https://github.com/derbalali76-web/sal3a/releases/latest/download/GoldPro.apk';
 const WEB='https://derbalali76-web.github.io/sal3a/';
+const PAPK='https://github.com/derbalali76-web/sal3a/releases/latest/download/GoldPro-Portal.apk';
+const PWEB='https://derbalali76-web.github.io/sal3a/portal.html';
 let S={}, P={}, F='all', refs=[];
 const $=id=>document.getElementById(id);
 const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -225,7 +227,7 @@ async function createSerial(){
 }
 function sendWa(h,o){
   o=o||P[h]||{}; const name=o.name||(S[h]&&S[h].name)||'';
-  const msg=`مرحباً ${name} 👋\nهذا رمز تفعيل تطبيق GoldPro تاعك:\n\n🔑 ${o.serial}\n\n📲 حمّل التطبيق من هنا:\n${APK}\n\n🌐 ولا افتحو من المتصفح:\n${WEB}\n\nكي تحل التطبيق، اكتب الرمز وسجّل اسم المحل تاعك.`;
+  const msg=`مرحباً ${name} 👋\nهذا رمز تفعيل تطبيق GoldPro تاعك:\n\n🔑 ${o.serial}\n\n📲 حمّل التطبيق من هنا:\n${APK}\n\n🌐 ولا افتحو من المتصفح:\n${WEB}\n\nكي تحل التطبيق، اكتب الرمز وسجّل اسم المحل تاعك.\n\n👥 لزبائنك (باش يشوفو حساباتهم):\n📲 تطبيق البورتال: ${PAPK}\n🌐 ولا من المتصفح: ${PWEB}`;
   const ph=String(o.phone||'').replace(/^0/,'213');
   window.open('https://wa.me/'+(ph||'')+'?text='+encodeURIComponent(msg),'_blank');
 }
