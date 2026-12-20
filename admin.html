@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1c1408">
+<title>لوحة السيريالات</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<style>
+:root{--bg:#f6f3ec;--card:#fff;--t:#1f1a10;--t2:#5b5244;--t3:#8f8676;--bd:#e6dfd0;--g:#b8860b;--ok:#16a34a;--off:#dc2626;--wa:#25D366}
+@media (prefers-color-scheme:dark){:root{--bg:#14110b;--card:#1f1a12;--t:#f3ecdd;--t2:#cbbfa8;--t3:#8f8676;--bd:#342c1f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font-family:Tajawal,system-ui,sans-serif;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 40px}
+h1{font-size:1.15rem;margin:0;display:flex;align-items:center;gap:.4rem}
+.wrap{max-width:560px;margin:auto}
+.bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+input{width:100%;padding:.7rem .8rem;border:1px solid var(--bd);border-radius:11px;background:var(--bg);color:var(--t);font:inherit;font-weight:800;font-size:.95rem}
+button{font:inherit;font-weight:900;cursor:pointer;border:none;border-radius:11px}
+.btn{padding:.7rem 1rem;background:var(--g);color:#fff;width:100%}
+.ghost{background:transparent;color:var(--t3);padding:.3rem .6rem;font-size:.8rem}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px;text-align:center}
+.stat b{display:block;font-size:1.2rem}.stat span{font-size:.7rem;color:var(--t3)}
+.row{display:flex;align-items:center;gap:8px}
+.sn{font-family:ui-monospace,monospace;font-weight:800;font-size:.85rem;letter-spacing:.05em;color:var(--t2)}
+.name{font-weight:900;font-size:1rem}
+.own{font-size:.75rem;color:var(--t3)}
+.tag{font-size:.68rem;font-weight:900;padding:.12rem .5rem;border-radius:1rem}
+.tag.on{background:rgba(22,163,74,.13);color:var(--ok)}.tag.off{background:rgba(220,38,38,.12);color:var(--off)}
+.tag.free{background:rgba(184,134,11,.14);color:var(--g)}
+.acts{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.acts button{padding:.45rem .7rem;font-size:.8rem}
+.wa{background:var(--wa);color:#fff}.cp{background:var(--bg);color:var(--t2);border:1px solid var(--bd)!important}
+.sw{margin-right:auto;position:relative;width:52px;height:30px;border-radius:30px;background:#c9c2b4;flex-shrink:0;padding:0}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--ok)}.sw.on::after{right:25px}
+.err{color:var(--off);font-size:.82rem;font-weight:800;min-height:1.2em;margin-top:6px}
+.muted{color:var(--t3);font-size:.78rem}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;padding:.45rem;background:var(--card);border:1px solid var(--bd);color:var(--t2);font-size:.8rem}
+.tabs button.a{background:var(--g);color:#fff;border-color:var(--g)}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:.55rem 1rem;border-radius:10px;font-weight:800;font-size:.85rem;display:none;z-index:9}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- تسجيل الدخول -->
+  <div id="login" style="display:none;margin-top:12vh">
+    <div class="card">
+      <h1>🔐 لوحة السيريالات</h1>
+      <p class="muted">ادخل بحساب الأدمن (الإيميل وكلمة السر).</p>
+      <input id="em" type="email" dir="ltr" placeholder="email" style="margin-bottom:8px">
+      <input id="pw" type="password" dir="ltr" placeholder="password" style="margin-bottom:10px" onkeydown="if(event.key==='Enter')login()">
+      <button class="btn" onclick="login()">دخول</button>
+      <div class="err" id="lerr"></div>
+    </div>
+  </div>
+
+  <!-- اللوحة -->
+  <div id="app" style="display:none">
+    <div class="bar"><h1>🔑 السيريالات</h1><button class="ghost" onclick="firebase.auth().signOut()">خروج</button></div>
+    <div class="stats">
+      <div class="stat"><b id="sAll">0</b><span>الكل</span></div>
+      <div class="stat"><b id="sOn" style="color:var(--ok)">0</b><span>شغّال</span></div>
+      <div class="stat"><b id="sOff" style="color:var(--off)">0</b><span>موقوف</span></div>
+    </div>
+    <div class="card">
+      <div style="font-weight:900;margin-bottom:8px">➕ سيريال جديد</div>
+      <input id="nName" placeholder="اسم المحل" style="margin-bottom:8px">
+      <input id="nPhone" type="tel" dir="ltr" placeholder="هاتف صاحب المحل (اختياري) 06…" style="margin-bottom:10px">
+      <button class="btn" onclick="createSerial()">إنشاء وإرسال</button>
+      <div class="err" id="nerr"></div>
+    </div>
+    <input id="q" placeholder="🔎 بحث بالاسم أو السيريال" oninput="render()" style="margin-bottom:8px">
+    <div class="tabs">
+      <button data-f="all" class="a" onclick="setF('all')">الكل</button>
+      <button data-f="on" onclick="setF('on')">شغّال</button>
+      <button data-f="off" onclick="setF('off')">موقوف</button>
+    </div>
+    <div id="list"></div>
+  </div>
+  <div id="denied" style="display:none;margin-top:14vh" class="card">
+    <h1>⛔ هذا الحساب ماشي أدمن</h1>
+    <p class="muted">زيد الـ UID تاعو في Firebase تحت <span dir="ltr">goldpro/_admins</span> بالقيمة <b>true</b>:</p>
+    <div class="sn" id="myUid" dir="ltr" style="word-break:break-all;background:var(--bg);padding:8px;border-radius:8px"></div>
+    <button class="btn" style="margin-top:10px" onclick="copy(document.getElementById('myUid').textContent)">نسخ الـ UID</button>
+    <button class="ghost" style="margin-top:6px;width:100%" onclick="firebase.auth().signOut()">خروج</button>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+firebase.initializeApp({
+  apiKey:"AIzaSyCHFJl-U9gM1nZEjRo-F48_U_lo8kf-WDM",
+  authDomain:"soge-d51a7.firebaseapp.com",
+  databaseURL:"https://soge-d51a7-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId:"soge-d51a7",
+  storageBucket:"soge-d51a7.firebasestorage.app",
+  messagingSenderId:"612431442460",
+  appId:"1:612431442460:web:dc7646b68c7652635ee5d9"
+});
+const db=firebase.database();
+const APK='https://github.com/derbalali76-web/sal3a/releases/latest/download/GoldPro.apk';
+const WEB='https://derbalali76-web.github.io/sal3a/';
+let S={}, P={}, F='all', refs=[];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2200);}
+function show(id){['login','app','denied'].forEach(x=>$(x).style.display=x===id?'':'none');}
+function copy(s){(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>toast('📋 تنسخ')).catch(()=>prompt('انسخ:',s));}
+
+async function login(){
+  $('lerr').textContent='';
+  try{await firebase.auth().signInWithEmailAndPassword($('em').value.trim(),$('pw').value);}
+  catch(e){$('lerr').textContent='❌ الإيميل ولا كلمة السر غالطين';}
+}
+firebase.auth().onAuthStateChanged(async u=>{
+  refs.forEach(r=>r.off()); refs=[];
+  if(!u)return show('login');
+  let ok=false;
+  try{ok=(await db.ref('goldpro/_admins/'+u.uid).once('value')).val()===true;}catch(e){}
+  if(!ok){$('myUid').textContent=u.uid;return show('denied');}
+  show('app');
+  const r1=db.ref('goldpro/_serials'), r2=db.ref('goldpro/_adminSerials');
+  r1.on('value',s=>{S=s.val()||{};render();},e=>toast('⚠️ '+e.message));
+  r2.on('value',s=>{P=s.val()||{};render();});
+  refs=[r1,r2];
+});
+
+function setF(f){F=f;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('a',b.dataset.f===f));render();}
+function render(){
+  const q=($('q').value||'').trim().toLowerCase();
+  const ks=Object.keys(S);
+  $('sAll').textContent=ks.length;
+  $('sOn').textContent=ks.filter(k=>S[k].active!==false).length;
+  $('sOff').textContent=ks.filter(k=>S[k].active===false).length;
+  const items=ks.map(h=>({h,...S[h],sn:(P[h]&&P[h].serial)||'',ph:(P[h]&&P[h].phone)||'',ts:(P[h]&&P[h].ts)||0}))
+    .filter(x=>F==='all'||(F==='on'?x.active!==false:x.active===false))
+    .filter(x=>!q||[x.name,x.owner,x.sn].join(' ').toLowerCase().includes(q))
+    .sort((a,b)=>(b.ts-a.ts)||String(a.name||'').localeCompare(String(b.name||''),'ar'));
+  $('list').innerHTML=items.length?items.map(x=>{
+    const on=x.active!==false;
+    return `<div class="card">
+      <div class="row">
+        <div style="min-width:0">
+          <div class="name">🏪 ${esc(x.name||'بلا اسم')}</div>
+          ${x.sn?`<div class="sn" dir="ltr">${esc(x.sn)}</div>`:'<div class="muted">🔒 سيريال قديم — الرمز ما راهش محفوظ هنا</div>'}
+          <div class="own">${x.owner?'👤 تسجّل باسم: <b>'+esc(x.owner)+'</b>':'<span class="tag free">ما تسجّلش بعد</span>'}</div>
+        </div>
+        <button class="sw ${on?'on':''}" onclick="toggle('${x.h}',${!on})" title="${on?'إيقاف':'تشغيل'}"></button>
+      </div>
+      <div class="acts">
+        <span class="tag ${on?'on':'off'}">${on?'✅ شغّال':'⛔ موقوف'}</span>
+        ${x.sn?`<button class="wa" onclick="sendWa('${x.h}')">📲 واتساب</button><button class="cp" onclick="copy('${esc(x.sn)}')">📋 نسخ</button>`:''}
+        <button class="cp" onclick="rename('${x.h}')">✏️ الاسم</button>
+      </div>
+    </div>`;}).join(''):'<p class="muted" style="text-align:center">ما كاين حتى سيريال</p>';
+}
+async function toggle(h,on){
+  if(!on&&!confirm(`نوقف سيريال «${(S[h]&&S[h].name)||''}»؟ المحل يخرج من التطبيق.`))return;
+  try{await db.ref('goldpro/_serials/'+h+'/active').set(on);toast(on?'✅ تشغّل':'⛔ توقّف');}catch(e){toast('⚠️ '+e.message);}
+}
+async function rename(h){
+  const v=prompt('اسم المحل:',(S[h]&&S[h].name)||''); if(v==null)return;
+  try{await db.ref('goldpro/_serials/'+h+'/name').set(v.trim());}catch(e){toast('⚠️ '+e.message);}
+}
+function genSerial(){
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b=new Uint8Array(16); crypto.getRandomValues(b);
+  return [0,1,2,3].map(i=>Array.from(b.slice(i*4,i*4+4),x=>A[x%A.length]).join('')).join('-');
+}
+async function sha(s){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(d)).map(b=>b.toString(16).padStart(2,'0')).join('');}
+async function createSerial(){
+  $('nerr').textContent='';
+  const name=$('nName').value.trim(), phone=$('nPhone').value.replace(/[^0-9]/g,'');
+  if(!name)return $('nerr').textContent='اكتب اسم المحل';
+  const sn=genSerial(), h=await sha(sn);
+  try{
+    await db.ref('goldpro/_serials/'+h).set({active:true,name});
+    await db.ref('goldpro/_adminSerials/'+h).set({serial:sn,name,phone,ts:Date.now()});
+  }catch(e){return $('nerr').textContent='⚠️ '+e.message;}
+  $('nName').value='';$('nPhone').value='';
+  toast('✅ تخلق: '+sn);
+  sendWa(h,{serial:sn,name,phone});
+}
+function sendWa(h,o){
+  o=o||P[h]||{}; const name=o.name||(S[h]&&S[h].name)||'';
+  const msg=`مرحباً ${name} 👋\nهذا رمز تفعيل تطبيق GoldPro تاعك:\n\n🔑 ${o.serial}\n\n📲 حمّل التطبيق من هنا:\n${APK}\n\n🌐 ولا افتحو من المتصفح:\n${WEB}\n\nكي تحل التطبيق، اكتب الرمز وسجّل اسم المحل تاعك.`;
+  const ph=String(o.phone||'').replace(/^0/,'213');
+  window.open('https://wa.me/'+(ph||'')+'?text='+encodeURIComponent(msg),'_blank');
+}
+</script>
+</body>
+</html>

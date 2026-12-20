@@ -22,5 +22,11 @@
     "appName": "حسابي GoldPro",
     "url": "https://derbalali76-web.github.io/sal3a/portal.html",
     "icon": "icons/portal.png"
+  },
+  "admin": {
+    "appId": "com.goldpro.admin",
+    "appName": "GoldPro Admin",
+    "url": "https://derbalali76-web.github.io/sal3a/admin.html",
+    "icon": "icons/admin.png"
   }
 }

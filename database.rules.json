@@ -1,13 +1,25 @@
 {
   "rules": {
     "goldpro": {
+      "_admins": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": false
+        }
+      },
       "_serials": {
         "$hash": {
           ".read": true,
           "owner": {
             ".write": "auth != null && auth.token.email != null && !data.exists() && data.parent().child('active').val() === true && newData.isString() && newData.val() + '@goldpro.local' === auth.token.email"
-          }
-        }
+          },
+          ".write": "auth != null && root.child('goldpro/_admins/' + auth.uid).val() === true"
+        },
+        ".read": "auth != null && root.child('goldpro/_admins/' + auth.uid).val() === true"
+      },
+      "_adminSerials": {
+        ".read": "auth != null && root.child('goldpro/_admins/' + auth.uid).val() === true",
+        ".write": "auth != null && root.child('goldpro/_admins/' + auth.uid).val() === true"
       },
       "_shops": {
         "$user": {
